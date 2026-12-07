@@ -1,21 +1,36 @@
-\chapter{Requirements} 
-Lists the functional and non-functional requirements for the project, clearly stating what the system, application, or solution is expected to achieve. 
+\chapter{Requirements}
+This chapter lists the functional and non-functional requirements for the system.
 
-\begin{table}[H] 
-\centering 
-\caption{An example table} 
-\label{tab:example} 
+\section{Non-Functional Requirements}
 
-\begin{tabular}{|c|c|c|} 
-\hline 
-& & \textbf{X} \\ 
-\hline 
-& \textbf{X} & \\ 
-\hline 
-\textbf{X} & & \\ 
-\hline \end{tabular} 
-\end{table} 
+\subsection{Performance}
+\begin{itemize}
+\setlength{\itemsep}{0.5em}
+	\item \textbf{NFR-PERF-01} The system shall detect user via BLE and send the desk height adjustment command within 3 seconds of entering the signal area.
+	\item \textbf{NFR-PERF-02} Any preference change made in the mobile application shall sync with the backend database within 5 seconds.
+	\item \textbf{NFR-PERF-03} The system shall implement a window of at least one hour before starting a desk reset, preventing accidental height changes caused by BLE signal loss or interference.
+\end{itemize}
 
-\section{[Sub-section]} Lorem ipsum 
+\subsection{Security}
+\begin{itemize}
+\setlength{\itemsep}{0.5em}
+	\item \textbf{NFR-SEC-01} User passwords are always hashed by PBKDF2 hashing algorithm and never stored as a plain text.
+	\item \textbf{NFR-SEC-02} JWT authentication tokens have maximum expiration period of 60 days, after which user has to log in manually.
+	\item \textbf{NFR-SEC-03} Endpoints for system administrators must use role based access control on the API side, rejecting unauthorized users directly.
+	\item \textbf{NFR-SEC-04} All interactions between the backend and database are administered by EF Core, limiting the risks of SQL injection attacks.
+	\item \textbf{NFR-SEC-05} Pico W is broadcasting public identification parameters and does not broadcast any personal data of users.
+\end{itemize}
 
-\subsection{[Sub-sub-section]} Lorem ipsum
+\subsection{Compatibility/Usability}
+\begin{itemize}
+\setlength{\itemsep}{0.5em}
+	\item \textbf{NFR-COMP-01} Mobile application runs on Android operating system version 7.0 or newer.
+	\item \textbf{NFR-USE-01} The user can change their desk to a different pre-set height by clicking once in the mobile application.
+\end{itemize}
+
+\subsection{Maintainability}
+\begin{itemize}
+\setlength{\itemsep}{0.5em}
+	\item \textbf{NFR-MAINT-01} Backend must be split into logical layers including controllers, services and a database.
+	\item \textbf{NFR-MAINT-02} Backend must run in a docker container to ensure same development environment across different devices.
+\end{itemize}
