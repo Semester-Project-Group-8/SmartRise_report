@@ -1,2 +1,44 @@
-\chapter*{Appendix A} 
-The Appendix sections in the report are used to include supplementary information that is too detailed or extensive to be included in the main chapters but is still important for understanding the project. \vspace{0.5cm} Common appendices: \begin{itemize} \item Raw data or detailed calculations \item Code snippets or algorithms \item Detailed figures, graphs, or tables \item Technical specifications \item Test cases and results \item Meeting minutes or project logs \item User manuals or guides \item Legal documentation, agreements \end{itemize}
+% Smaller margins and tighter title spacing for the diagram pages only
+\clearpage
+\newgeometry{left=1.49cm, right=1.49cm, top=1.6cm, bottom=1.6cm, headheight=15pt, headsep=0.4cm}
+\begingroup
+\titlespacing*{\chapter}{0pt}{-10pt}{12pt}
+\chapter*{Appendix A: Activity Diagrams}
+\endgroup
+\phantomsection
+\addcontentsline{toc}{chapter}{Appendix A: Activity Diagrams}
+\label{app:activity-diagrams}
+
+
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{A.\arabic{figure}}
+
+This appendix contains the activity diagrams referenced in the design chapter.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{media/create_user_activity_diagram.pdf}
+    \caption{Activity diagram of user creation (registration)}
+    \label{fig:create-user-activity}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.93\textheight,keepaspectratio]{media/login_activity_diagram.pdf}
+    \caption{Activity diagram of user login}
+    \label{fig:login-activity}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.93\textheight,keepaspectratio]{media/report_issue_activity_diagram.pdf}
+    \caption{Activity diagram of reporting a problem}
+    \label{fig:report-issue-activity}
+\end{figure}
+
+\clearpage
+\restoregeometry
