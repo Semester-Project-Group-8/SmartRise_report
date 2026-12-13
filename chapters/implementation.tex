@@ -1,6 +1,36 @@
 \chapter{Implementation} 
 
-Documents the process of developing the solution, including key algorithms, code snippets, libraries, and tools used. Focus is on the technical realization of the design. 
+This chapter describes the implementation of the SmartRise system, covering its main components and how they work together. It includes the Raspberry Pi Pico W installed on each desk, the C\# ASP.NET backend and database, the React web application used by administrators, and the React Native mobile application developed for employees and cleaning staff.
 
-\section{[Sub-section]} Lorem ipsum 
-\subsection{[Sub-sub-section]} Lorem ipsum
+\section{Mobile app } 
+\subsection{Libraries} 
+The mobile application was developed using the React Native framework, which was chosen for its compatibility with both  Android and  iOS. Initially, the application was intended to support both platforms. However, during development, the team encountered difficulties with the iOS platform. To avoid rewriting the existing code, the decision was made to continue development exclusively for Android. The code was written in TypeScript.  
+
+The user interface was built from React Native's core components, such as View, Text, TextInput or Pressable. The logic behind those components is handled by the React Library, which also provides hooks such as useState and useEffect. The useState hook is used to manage values that change on the screen, while useEffect handles loading data when a screen is opened.  
+
+For project tooling and native functionality, the Expo Software Development Kit was used. It simplifies project setup, building and running the application, configuring settings through app.json, and adding native functionality through plugins. Expo was chosen because it provides already made modules that simplify the development and are easy to maintain.  
+
+To securely store data on the device, the expo-secure-store library was used. It stores the authentication token, user profile and standing and sitting preset in encrypted storage provided by Android. 
+
+
+\subsection{Project Structure}  
+
+The entry point of the application is App.tsx, where the entire application is wrapped in the Authentication and Presets Context providers. This allows every screen to access the current logged-in user and the saved sitting and standing presets. The RootNavigator decides which screens are available based on the user’s role and status. If no user is logged in the login and registration screens are displayed. If the logged in user had a cleaner role, only the cleaner screen is available. Otherwise, the employee screens are registered. By registering screens according to the user’s role, this application prevents users from navigating to screens made for different roles.
+
+The source folder (src) is divided into several folders, with the screens folder containing the main screens of the application. These include the Login, Create Profile, User (Home), User Profile, Information, Report a Problem and Cleaner screens. Each screen file is organised into smaller components, such as the header and footer, together with the main screen component that brings them together and exports the complete screen for the navigation stack. Styling is maintained separately in the corresponding file within the style folder using React Native’s StyleSheet.
+
+All requests made by the screens are handled within the service folder, ensuring that screens do not call fetch directly. The folder is divided into five files, two of which handle the Beacon Scanner and Bluetooth permissions.  The remaining files manage communication with the backend. Api.ts contains one function for each operation the application performs on the backend, such as logging in, registering a user, changing the desk height or reporting a problem. Each function uses the shared request function and defines the endpoint, the HTTP method and the data to be sent. As a result, the screens only call a function such as setDeskHeight and do not need to know how the backend works. 
+The request.ts file contains a shared function that sends all requests to the backend. It adds the saved authentication token to each request and converts failed responses into an ApiError with a status code and message, so this logic does not have to be repeated. 
+
+The types folder defines the structure of the data used in the application for users and desks, as well as the format of the data exchanged with the backend. This allows TypeScript to detect incorrect use of data during development.
+
+The context folder contains two React Contexts, which makes sharing data between the screens possible. AuthContext stores the logged in user and provides the login and logout functions. During login, it saves the authentication token, loads the user's profile, checks if the account is approved and if the user’s role is not an administrator. If any of these checks fail, the token is deleted and an error message is displayed. When the application is reopened, the saved token and profile are loaded, enabling the user to stay logged in. PresetsContext stores the sitting and standing heights and the preferred position, so that the home and profile screens always show the same values.
+
+The hooks folder contains the custom hook useAutoRefreshPresets, which reloads the presets from the backend every 10 seconds while the home or profile screen is visible. Placing this logic in a hook allows both User and Users Profile screen to reuse it. The structure of the src folder is shown in Figure~\ref{fig:src-structure} in \hyperref[app:src-structure]{Appendix B}.
+
+\subsection{Running the Application}
+
+At the beginning of development, the application was tested using Expo Go, which allowed the team to run it directly on their phones. To do this, the development server was started through the terminal, which generated a QR code. By scanning this code, team members could launch the application. This approach was used during the first stages of building and designing the application and its user interface.
+
+However, once the project's own module for Bluetooth beacon scanning was added, the application could no longer rely on Expo Go, and the team switched to a development build. This is a version of the application that contains the project's own native code and is installed on the phone as a separate application.
+To install it, USB debugging was enabled on the Android phone, which was then connected to the computer with a cable. The terminal command npx expo run:android, built the application and installed it on the phone. After that, a new build was only needed when the native code or the app configuration changed. Changes to the TypeScript code were still loaded directly from the development server.
