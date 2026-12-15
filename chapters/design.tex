@@ -1,5 +1,14 @@
 \chapter{Design} 
 Outlines the architecture, system design, and key components of the project. This chapter may include diagrams like UML models, flowcharts, or block diagrams to visually represent the design. 
 
-\section{[Sub-section]} Lorem ipsum 
-\subsection{[Sub-sub-section]} Lorem ipsum
+\section{Database} The database is responsible for storing all data in SmartRise, including information related to users, desks or tickets. It uses PostgreSQL version 16 as the database management system.\par
+The architecture is based on PostgreSQL, as it is a good fit for SmartRise. Postgres is a relational database management system that is scalable and works well with .NET C\# applications. It is also compatible with Entity Framework Core, which is responsible for the object-relational mapping between the backend and the database.\par
+The database consists of six tables, each responsible for different entities. The Employee table stores information, credentials and roles for each user, regardless of their specific position. The Admin table merely stores references to the list of employees who have administrator privileges. The third table, Department, is responsible for storing information and operating hours. Each department contains desks, which are stored in the fourth table. The table stores information about the user's preferred settings and assignment. Attributes from departments and desks called major and minor help identify a desks cluster, which is used for identifying their respective beacons. The fifth table, called Tickets, stores information regarding any technical issues related to a user's desk. The final table stores information regarding cleaning hours that are associated with the cleaner role's "Works In" relationship.\par
+The database represents all relationships between entities as well. Each administrator is an employee with extra permissions, eliminating the need for a full admin entity that would be very similar to employee. Employee's with the cleaning role are working in specific departments, for which they are responsible for. One department is responsible for storing multiple desks, but each employee can be assigned to one desk at a time. Administrators can manage multiple departments at once.\par
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{media/ER-Diagram.png}
+    \caption{Entity Relationship Diagram of the SmartRise database}
+    \label{fig:database_erd}
+\end{figure}
+\subsection{} 
