@@ -85,3 +85,10 @@ The UserService also handles information connected to individual users. It provi
 Employees can also save their preferred desk heights. These values are stored in the desk table as the preferred and secondary heights. When a user changes their presets in the mobile application, a PATCH request is sent to the backend. The UserController passes the request to the UserService, which finds the user's assigned desk and updates the stored heights.
 
 This allows the preferred sitting and standing positions to remain saved between application sessions. The mobile application can retrieve the values again when the user opens their profile or home screen.
+
+\subsection{Error reporting system}
+
+Desk error reporting is handled by the ReportController and ReportService. When a user reports a problem through the mobile application, the request is sent to the backend as a POST request to the \texttt{/api/reports} endpoint. The controller checks that the request contains valid data before passing it to the ReportService. The service creates a new report in the database with the provided information, including the desk ID, the user's ID, the title, the description of the problem and the current timestamp.
+
+\subsubsection{Report Management}
+The ReportService also provides functions for retrieving and managing reports. Administrators can retrieve a list of all reports. The service allows administrators to delete them if necessary. Users can retreive their own reports and delete them if they wish.
