@@ -1,5 +1,46 @@
 \chapter{Design} 
 Outlines the architecture, system design, and key components of the project. This chapter may include diagrams like UML models, flowcharts, or block diagrams to visually represent the design. 
 
-\section{[Sub-section]} Lorem ipsum 
-\subsection{[Sub-sub-section]} Lorem ipsum
+\section{Beacon}
+The SmartRise Pico W firmware uses a layered, event-driven design with a Finite State Machine (FSM) to manage its operations. It runs directly on the RP2040 processor and is written in C++17. It uses the Raspberry Pi Pico SDK, BTstack for Bluetooth communication, lwIP for networking, and hardware drivers for I2C and flash memory.
+
+\subsection{Architecture}
+\begin{enumerate}
+    \item Hardware
+        \begin{itemize}
+            \item Microcontroller: Raspberry Pi Pico W (RP2040)
+            \item Wireless Communication: Infineon CYW43439 2.4GHz Wi-Fi / BLE wireless controller
+            \item Button: Push button connected to GPIO 10 with internal pull-down resistor
+            \item Display: SSD1306 128x64 Monochrome OLED Display connected via I2C0
+        \end{itemize}
+    \item Drivers \& Hardware Abstraction
+        \begin{itemize}
+            \item Pico SDK standard drivers (pico\_stdlib, hardware\_i2c, hardware\_flash).
+            \item hw::I2cBus: Low-level I2C bus master with automatic stuck-bus clearing routine.
+            \item hw::Ssd1306: Graphics renderer providing frame buffering, pixel manipulation, and font bitmap drawing.
+            \item ConfigStorage: Sector-level flash memory manager operating directly on memory-mapped XIP flash memory.
+        \end{itemize}
+    \item Protocol Stacks \& Middleware:
+        \begin{itemize}
+            \item BTstack: BlueKitchen Bluetooth stack for non-connectable BLE advertising.
+            \item lwIP: Light-Weight IP stack for TCP socket listening and HTTP packet processing.
+        \end{itemize}
+    \item Application \& Orchestration
+        \begin{itemize}
+            \item SmartRise: Central orchestrator class executing the main FSM, false press prevention, mode transition, and OLED UI updates.
+            \item Beacon: Component encapsulating BLE advertising configuration and BTstack state callbacks.
+            \item HttpServer: Component wrapping non-blocking TCP socket callbacks for web configuration.
+        \end{itemize}
+\end{enumerate}
+\begin{figure}[h] 
+    \centering 
+    \includegraphics[width=\textwidth]{media/PicoUML.png} 
+    \caption{UML class diagram of the SmartRise Pico W firmware architecture} 
+    \label{fig:pico_uml} 
+\end{figure} 
+\begin{figure}[h] 
+    \centering 
+    \includegraphics[width=\textwidth]{media/SetUpSequence.png} 
+    \caption{Sequence diagram illustrating the setup process of the SmartRise Pico W firmware} 
+    \label{fig:setup_sequence} 
+\end{figure} 
