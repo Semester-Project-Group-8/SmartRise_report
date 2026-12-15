@@ -34,3 +34,54 @@ At the beginning of development, the application was tested using Expo Go, which
 
 However, once the project's own module for Bluetooth beacon scanning was added, the application could no longer rely on Expo Go, and the team switched to a development build. This is a version of the application that contains the project's own native code and is installed on the phone as a separate application.
 To install it, USB debugging was enabled on the Android phone, which was then connected to the computer with a cable. The terminal command npx expo run:android, built the application and installed it on the phone. After that, a new build was only needed when the native code or the app configuration changed. Changes to the TypeScript code were still loaded directly from the development server.
+
+\section{Backend}
+\subsection{User handling}
+
+User handling in the backend is divided between the UserController, UserService, LoginController and LoginService. The controllers handle incoming HTTP requests from the applications, while the services contain the logic for working with users and authentication. The database operations are handled through the AppDbContext using Entity Framework Core.
+
+\subsubsection{User Registration}
+
+When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid before calling the UserService. The UserService first checks whether an account with the same email address already exists in the database. If the email is available, a new user is created. The account is given a unique ID, also the status and role variables set to the default values pending and default. This means that newly registered employees cannot immediately use the application. Their account must first be approved by an administrator.
+
+The password is processed before the user is saved in the database. The UserService uses the PasswordService for this operation. 
+
+\subsubsection{Password Hashing}
+
+% Alex's password hashing
+
+\subsubsection{Login and Authentication}
+
+The login process is handled by the LoginController and LoginService. When a user enters their email address and password in the application, the LoginController receives the information as a JSON body through a POST request to the \texttt{/api/login} endpoint.
+
+The controller first checks that the request contains valid data and that neither the email address nor the password is empty. The request is then passed to the LoginService, which searches for an employee with the provided email address in the database.
+
+If no employee with that email address exists, or if the provided password does not match the stored password, the login is rejected. Otherwise, the service generates a JSON Web Token (JWT). This token contains the user's email address, a unique token ID and their role. It is signed using a security key and is valid for two months.
+
+The generated token is returned to the application through the LoginResponse model. The mobile application can then store the token and include it in future requests to endpoints that require authentication. This allows the backend to identify the user and determine their permissions without requiring them to enter their login details for every request.
+
+\subsubsection{User Roles and Permissions}
+
+The system has three different user roles: employee, cleaner and administrator. Each role has different access to different parts of the application.
+
+The role is stored in the employee table in the database. When a user logs in, the LoginService reads this value and provides the role for the JWT. The backend can then use the role information to control access to different endpoints.
+
+Controllers use the Authorize attribute, which means that requests to its endpoints require a valid authentication token. In addition, certain operations are restricted to administrators. For example, listing all users, viewing pending accounts, approving users and deleting accounts are only available to users with the administrator role. If another user attempts to access these operations, the backend returns a 403 Forbidden response.
+
+\subsubsection{Account Approval and Management}
+
+When an employee registers, their account is saved with the pending status. An administrator can retrieve a list of these accounts through the approval-pending endpoint and decide whether to approve or reject them.
+
+When approving an account, the administrator must select which role the user will have. For a normal employee, a desk must be assigned. For a cleaner, one or more departments must be selected. An administrator can also approve another administrator and assign departments to them.
+
+The UserService handles these different approval processes. It updates the user's account status to active and changes their role according to the selected option. For employees, the selected desk is connected to their account. Cleaners are instead connected to their assigned departments through the WorksIn table, allowing them to work in multiple departments without having an assigned desk.
+
+If an account is rejected, the UserService deletes the user from the database. Administrators can also delete existing users through the same service.
+
+\subsubsection{User Profiles and Presets}
+
+The UserService also handles information connected to individual users. It provides functions for retrieving user information, their assigned desk and their departments.
+
+Employees can also save their preferred desk heights. These values are stored in the desk table as the preferred and secondary heights. When a user changes their presets in the mobile application, a PATCH request is sent to the backend. The UserController passes the request to the UserService, which finds the user's assigned desk and updates the stored heights.
+
+This allows the preferred sitting and standing positions to remain saved between application sessions. The mobile application can retrieve the values again when the user opens their profile or home screen.
