@@ -9,3 +9,134 @@ The main logic of desk movement is implemented in \texttt{DeskController} and \t
 The \texttt{HTTP} client \texttt{DeskClient} encapsulates the communication with the external \texttt{WIFI2BLE API}. It loads the base URL (\texttt{Wifi2Ble:BaseUrl}) and the API key (\texttt{Wifi2Ble:ApiKey}) from the application’s configuration file. Using this client, the backend reads all connected desks and changes their position through a \texttt{PUT} request containing the desired position in millimetres. The endpoint \texttt{POST /api/desks/sync} loads external desk IDs from the \texttt{WIFI2BLE API} and stores new desks in \texttt{PostgreSQL} with default heights. Meanwhile, the cleaner endpoint \texttt{POST /api/desks/lift/\{major\}} lifts all desks in a specific department to a predefined height of 1320 mm. The automatic reset after one hour of inactivity is managed by the \texttt{DeskHeartbeatMonitor} class, which inherits from \texttt{BackgroundService}, runs continuously in the background and triggers a check every minute using \texttt{PeriodicTimer}. During every cycle it finds all desks which have \texttt{LastBeaconSeenAt} older than one hour, moves them using the \texttt{DeskClient} to \texttt{CompanyHeight} and clears the timestamp.
 
 The backend is packaged using a \texttt{Dockerfile}, which builds the \texttt{.NET 9} application and prepares it to run in an isolated container. Orchestration of the backend and the database is handled by the \texttt{docker-compose.yml} file, which starts them together and maps all the necessary ports.
+This chapter describes the implementation of the SmartRise system, covering its main components and how they work together. It includes the Raspberry Pi Pico W installed for each cluster of desks, the C\# ASP.NET backend and database, the React web application used by administrators, and the React Native mobile application developed for employees and cleaning staff.
+
+\section{Beacon} The Raspberry Pi Pico W Beacon, while simple, it is fundamental to the SmartRise project. Throughout development, the beacon evolved to meet the requirements of the project, expanding its functionality. At its core, the Pico uses C++ for the implementation, together with the Raspberry Pi Pico SDK, giving access to libraries that allow for programming the general parts of the beacon.
+\subsection{Initial Beacon Implementation} The first version of the beacon was limited in functionality and was only able to broadcast a hard coded Bluetooth signal, using BTstack and the CYW43 driver. This initial version was able to constantly transmit a simple Bluetooth Low Energy signal that consisted only of a hard coded beacon name, initially "SmartRise\_1\_1". This was achieved by simply initializing the Bluetooth/Wireless chip on the Pico and broadcasting indefinitely.\par
+This version quickly proved inefficient and it was not scalable, as each new desk cluster required manual rewriting of the code. This version was also not user friendly as it gave no user feedback about the name or even if it was broadcasting at all.
+\subsection{Extended Beacon Implementation} The second and final version focused on scalability and user comfort. This version introduced new functionality in the form of dynamic naming, and features that increased user feedback, like using the attached OLED screen to display basic information regarding the beacon. The advanced version implemented a two-mode system, where the Pico can run either in setup mode, or in beacon mode.\par
+In setup mode, the Pico runs a small HTTP server and connects to a preconfigured admin Wi-Fi network, using the lwIP library. In this mode, the Pico will listen to incoming POST requests from the admin website. The OLED screen will display an appropriate message saying it is in setup mode, along with the current local IPv4 address of the Pico. The website will then send a POST request to that address containing the major and minor that the Pico will use to create the broadcast package. When receiving the request, the numbers are extracted from the body, and are saved into the flash storage in order to keep data between runs.\par
+In beacon mode, the BLE advertising packet has been reworked in a way, where the broadcasted name is dynamically created based on the stored major/minor. Before starting the broadcast, the Pico extracts the numbers from its flash memory and assembles a dynamic package that it will broadcast. After starting the broadcast, the OLED screen will display the current mode and the name of the current broadcast.\par
+The error handling of the beacon was also improved. In this version the user is notified on the OLED display if an error occurred and in the case of a Wi-Fi failure, it switches back to broadcast mode using a predetermined default major/minor set. Alongside this, the administrators can change between modes by pressing a button on the Pico, increasing usability.
+\section{Database} The implementation followed a database-first approach from the beginning. As PostgreSQL is a good choice for the C\# .NET Backend, Entity Framework Core is used to communicate between the database and the Backend. The database-first approach entailed, that instead of having EF Core generate the database by itself, an initializing SQL script being run by the Docker container. It will start up the database and create the tables, attributes and relationships without Entity Framework at first. This approach allowed for greater modularity over letting EF Core generate the database based on models.\par
+The initializing SQL script contains all the information to create an empty database with six tables. It also sets primary and foreign keys for each table, and forces automatic generating of Universally Unique Identifiers inside the database. Furthermore the SQL script contains different constraints for attributes, like name sizes, email format constraints or making attributes non-nullable. The email format constraint is achieved by a PostgreSQL specific feature, a custom domain~\ref{lst:emaildmn}. While simple, and only checking the format of an email address, it is sufficient for handling from the database side. These constraints ensure data validity on the database level.\par
+\begin{lstlisting}[language={[Sharp]C}, caption={Custom email domain},label={lst:emaildmn},float=H]
+CREATE DOMAIN email_t AS VARCHAR(100) 
+CHECK(VALUE ~ '^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$');
+\end{lstlisting}
+Since the database schema was created independently using SQL script instead of auto-generating it meant that it required manual mapping from the C\# entities to the Postgres structure. For this the AppDbContext~\ref{lst:appdb} custom EF Core database context is used, that manages database access and defines C\# entities, properties and relationship, mapping them to the corresponding PostgreSQL database tables. While necessitating manual mapping, this approach allows for greater modularity on the backend part, allowing effective mapping of relationships and constraints.\par
+\begin{lstlisting}[language={[Sharp]C}, caption={Mapping of Desk C# model to PostgreSQL table},label={lst:appdb},float=H]
+modelBuilder.Entity<Desk>(entity =>
+{
+    entity.ToTable("desk");
+    entity.Property(e => e.Minor).HasColumnName("minor");
+    entity.Property(e => e.ExternalDeskId).HasColumnName("external_desk_id");
+    entity.Property(e => e.Id).HasColumnName("id")
+                            .HasDefaultValueSql("gen_random_uuid()");
+    entity.Property(e => e.PreferredHeight).HasColumnName("preferred_height");
+    entity.Property(e => e.SecondHeight).HasColumnName("secondary_height");
+    entity.Property(e => e.CompanyHeight).HasColumnName("company_height");
+    entity.Property(e => e.LastBeaconSeenAt)
+          .HasColumnName("last_beacon_seen_at")
+          .HasColumnType("timestamp with time zone");
+    entity.Property(e => e.EmployeeId).HasColumnName("employee_id");
+    entity.Property(e => e.DepartmentId).HasColumnName("department_id");
+
+    entity.HasOne(e => e.Employee)
+          .WithOne(e => e.Desk)
+          .HasForeignKey<Desk>(e => e.EmployeeId);
+});
+\end{lstlisting}
+Having the database managed by an SQL initialization script that is run every time it is created, eliminated the need for most database migrations during the development phase, this being another benefit of the database-first approach. This allowed for quick changes of the implementation without time consuming migrations.\par
+While going through some changes, notably the reworking of the Admin table or adding and removing attributes, the database did not go through major implementation versions. The database-first approach used in development allowed for it's creation, without the need for major refactoring.
+
+\section{Mobile app } 
+\subsection{Libraries} 
+The mobile application was developed using the React Native framework, which was chosen for its compatibility with both  Android and  iOS. Initially, the application was intended to support both platforms. However, during development, the team encountered difficulties with the iOS platform. To avoid rewriting the existing code, the decision was made to continue development exclusively for Android. The code was written in TypeScript.  
+
+The user interface was built from React Native's core components, such as View, Text, TextInput or Pressable. The logic behind those components is handled by the React Library, which also provides hooks such as useState and useEffect. The useState hook is used to manage values that change on the screen, while useEffect handles loading data when a screen is opened.  
+
+For project tooling and native functionality, the Expo Software Development Kit was used. It simplifies project setup, building and running the application, configuring settings through app.json, and adding native functionality through plugins. Expo was chosen because it provides already made modules that simplify the development and are easy to maintain.  
+
+To securely store data on the device, the expo-secure-store library was used. It stores the authentication token, user profile and standing and sitting preset in encrypted storage provided by Android. 
+
+
+\subsection{Project Structure}  
+
+The entry point of the application is App.tsx, where the entire application is wrapped in the Authentication and Presets Context providers. This allows every screen to access the current logged-in user and the saved sitting and standing presets. The RootNavigator decides which screens are available based on the user’s role and status. If no user is logged in the login and registration screens are displayed. If the logged in user had a cleaner role, only the cleaner screen is available. Otherwise, the employee screens are registered. By registering screens according to the user’s role, this application prevents users from navigating to screens made for different roles.
+
+The source folder (src) is divided into several folders, with the screens folder containing the main screens of the application. These include the Login, Create Profile, User (Home), User Profile, Information, Report a Problem and Cleaner screens. Each screen file is organised into smaller components, such as the header and footer, together with the main screen component that brings them together and exports the complete screen for the navigation stack. Styling is maintained separately in the corresponding file within the style folder using React Native’s StyleSheet.
+
+All requests made by the screens are handled within the service folder, ensuring that screens do not call fetch directly. The folder is divided into five files, two of which handle the Beacon Scanner and Bluetooth permissions.  The remaining files manage communication with the backend. Api.ts contains one function for each operation the application performs on the backend, such as logging in, registering a user, changing the desk height or reporting a problem. Each function uses the shared request function and defines the endpoint, the HTTP method and the data to be sent. As a result, the screens only call a function such as setDeskHeight and do not need to know how the backend works. 
+The request.ts file contains a shared function that sends all requests to the backend. It adds the saved authentication token to each request and converts failed responses into an ApiError with a status code and message, so this logic does not have to be repeated. 
+
+The types folder defines the structure of the data used in the application for users and desks, as well as the format of the data exchanged with the backend. This allows TypeScript to detect incorrect use of data during development.
+
+The context folder contains two React Contexts, which makes sharing data between the screens possible. AuthContext stores the logged in user and provides the login and logout functions. During login, it saves the authentication token, loads the user's profile, checks if the account is approved and if the user’s role is not an administrator. If any of these checks fail, the token is deleted and an error message is displayed. When the application is reopened, the saved token and profile are loaded, enabling the user to stay logged in. PresetsContext stores the sitting and standing heights and the preferred position, so that the home and profile screens always show the same values.
+
+The hooks folder contains the custom hook useAutoRefreshPresets, which reloads the presets from the backend every 10 seconds while the home or profile screen is visible. Placing this logic in a hook allows both User and Users Profile screen to reuse it. The structure of the src folder is shown in Figure~\ref{fig:src-structure} in \hyperref[app:src-structure]{Appendix B}.
+
+\subsection{Running the Application}
+
+At the beginning of development, the application was tested using Expo Go, which allowed the team to run it directly on their phones. To do this, the development server was started through the terminal, which generated a QR code. By scanning this code, team members could launch the application. This approach was used during the first stages of building and designing the application and its user interface.
+
+However, once the project's own module for Bluetooth beacon scanning was added, the application could no longer rely on Expo Go, and the team switched to a development build. This is a version of the application that contains the project's own native code and is installed on the phone as a separate application.
+To install it, USB debugging was enabled on the Android phone, which was then connected to the computer with a cable. The terminal command npx expo run:android, built the application and installed it on the phone. After that, a new build was only needed when the native code or the app configuration changed. Changes to the TypeScript code were still loaded directly from the development server.
+
+\section{Backend}
+\subsection{User handling}
+
+User handling in the backend is divided between the UserController, UserService, LoginController and LoginService. The controllers handle incoming HTTP requests from the applications, while the services contain the logic for working with users and authentication. The database operations are handled through the AppDbContext using Entity Framework Core.
+
+\subsubsection{User Registration}
+
+When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid before calling the UserService. The UserService first checks whether an account with the same email address already exists in the database. If the email is available, a new user is created. The account is given a unique ID, also the status and role variables set to the default values pending and default. This means that newly registered employees cannot immediately use the application. Their account must first be approved by an administrator.
+
+The password is processed before the user is saved in the database. The UserService uses the PasswordService for this operation. 
+
+\subsubsection{Password Hashing}
+
+% Alex's password hashing
+
+\subsubsection{Login and Authentication}
+
+The login process is handled by the LoginController and LoginService. When a user enters their email address and password in the application, the LoginController receives the information as a JSON body through a POST request to the \texttt{/api/login} endpoint.
+
+The controller first checks that the request contains valid data and that neither the email address nor the password is empty. The request is then passed to the LoginService, which searches for an employee with the provided email address in the database.
+
+If no employee with that email address exists, or if the provided password does not match the stored password, the login is rejected. Otherwise, the service generates a JSON Web Token (JWT). This token contains the user's email address, a unique token ID and their role. It is signed using a security key and is valid for two months.
+
+The generated token is returned to the application through the LoginResponse model. The mobile application can then store the token and include it in future requests to endpoints that require authentication. This allows the backend to identify the user and determine their permissions without requiring them to enter their login details for every request.
+
+\subsubsection{User Roles and Permissions}
+
+The system has three different user roles: employee, cleaner and administrator. Each role has different access to different parts of the application.
+
+The role is stored in the employee table in the database. When a user logs in, the LoginService reads this value and provides the role for the JWT. The backend can then use the role information to control access to different endpoints.
+
+Controllers use the Authorize attribute, which means that requests to its endpoints require a valid authentication token. In addition, certain operations are restricted to administrators. For example, listing all users, viewing pending accounts, approving users and deleting accounts are only available to users with the administrator role. If another user attempts to access these operations, the backend returns a 403 Forbidden response.
+
+\subsubsection{Account Approval and Management}
+
+When an employee registers, their account is saved with the pending status. An administrator can retrieve a list of these accounts through the approval-pending endpoint and decide whether to approve or reject them.
+
+When approving an account, the administrator must select which role the user will have. For a normal employee, a desk must be assigned. For a cleaner, one or more departments must be selected. An administrator can also approve another administrator and assign departments to them.
+
+The UserService handles these different approval processes. It updates the user's account status to active and changes their role according to the selected option. For employees, the selected desk is connected to their account. Cleaners are instead connected to their assigned departments through the WorksIn table, allowing them to work in multiple departments without having an assigned desk.
+
+If an account is rejected, the UserService deletes the user from the database. Administrators can also delete existing users through the same service.
+
+\subsubsection{User Profiles and Presets}
+
+The UserService also handles information connected to individual users. It provides functions for retrieving user information, their assigned desk and their departments.
+
+Employees can also save their preferred desk heights. These values are stored in the desk table as the preferred and secondary heights. When a user changes their presets in the mobile application, a PATCH request is sent to the backend. The UserController passes the request to the UserService, which finds the user's assigned desk and updates the stored heights.
+
+This allows the preferred sitting and standing positions to remain saved between application sessions. The mobile application can retrieve the values again when the user opens their profile or home screen.
+
+\subsection{Error reporting system}
+
+Desk error reporting is handled by the ReportController and ReportService. When a user reports a problem through the mobile application, the request is sent to the backend as a POST request to the \texttt{/api/reports} endpoint. The controller checks that the request contains valid data before passing it to the ReportService. The service creates a new report in the database with the provided information, including the desk ID, the user's ID, the title, the description of the problem and the current timestamp.
+
+\subsubsection{Report Management}
+The ReportService also provides functions for retrieving and managing reports. Administrators can retrieve a list of all reports. The service allows administrators to delete them if necessary. Users can retreive their own reports and delete them if they wish.
