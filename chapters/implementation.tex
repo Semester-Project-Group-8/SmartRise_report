@@ -1,6 +1,33 @@
 \chapter{Implementation} 
+\section{Web Application}
 
-Documents the process of developing the solution, including key algorithms, code snippets, libraries, and tools used. Focus is on the technical realization of the design. 
+\subsection{Libraries and Tools}
 
-\section{[Sub-section]} Lorem ipsum 
-\subsection{[Sub-sub-section]} Lorem ipsum
+The web application was developed using React and JavaScript (JSX). React was chosen for its component based structure, which makes it easy to organize each administrative view and modal, and because it shares the same core concepts and hooks as the team's React Native mobile application. React hooks such as \texttt{useState}, \texttt{useEffect}, and \texttt{useContext} are used throughout the application to manage screen state, load data when a page opens, and access shared authentication data.
+
+Client navigation between views is handled with react-router-dom, which maps URL paths to screens and allows navigation through the \textit{useNavigate} hook without reloading the browser. For building and running the project during development, Vite is used as the build tool and development server. It compiles the JSX code and provides fast hot module replacement whenever files are edited.
+
+Styling is written in standard CSS files paired with each screen component. All communication with the backend REST API uses the browser's built in fetch API, and the browser's local storage is used to store the administrator's JWT authentication token so their session persists across page reloads.
+
+\subsection{Project Structure}
+
+The source code is organized inside the \texttt{src} folder, with \texttt{App.jsx} serving as the entry point that handles navigation between pages and shares the user's login session across the app.
+
+The \texttt{screens} folder contains the views of the web application: \texttt{AdminLogin}, \texttt{AdminScreen}, \texttt{AdminAllDesks}, \texttt{AdminNewUsers}, \texttt{AdminReported}, \texttt{AdminPicoSetup}, and \texttt{AdminProfile}. Each screen is paired with its own CSS file to keep styling separated and easy to maintain. More complex screens also include smaller local components within the same file, such as \texttt{EditDeskModal} in \texttt{AdminAllDesks.jsx} and \texttt{RequestCard} in \texttt{AdminNewUsers.jsx}.
+
+The \texttt{services} handles login state, backend requests, and department access rules in one place, so individual screens do not have to call \texttt{fetch} directly or repeat the same filtering logic:
+
+\begin{itemize}
+    \item \texttt{AuthContext} uses React Context to store and share the active authentication token across the application.
+    \item \texttt{api.js} defines the backend base URL and provides one asynchronous function for each backend operation, such as fetching desks, departments, users, and reports, approving or rejecting user requests, updating desk cluster values, assigning or unassigning desks, and deleting resolved reports. Shared \texttt{getAuthHeaders} helper reads the stored token from \texttt{localStorage} and attaches it as a \texttt{Bearer} authorization header to outgoing requests.
+    \item \texttt{adminDepRights.js} handles department access by reading the logged in administrator's ID from the stored JWT token and matching it against the departments fetched from the backend.
+\end{itemize}
+
+\subsection{Data Loading and Department Scoping}
+
+Because an administrator can be responsible for multiple departments, screens pull data from several endpoints at the same time using \texttt{Promise.all} and match related records by their IDs.
+After loading the data, each screen uses \texttt{getAdminDepartments} from \texttt{adminDepRights.js} to get the logged in admin's department IDs and filter the view. Desks, reported issues, and Raspberry Pi Pico desk assignments are all limited to those departments. In \texttt{AdminAllDesks}, users from other departments are excluded from the user dropdown, and in \texttt{AdminNewUsers}, administrators can only assign their own desks to employees and their own departments to cleaners, while new administrators can be assigned to one or more unassigned departments.
+
+\subsection{Running the Application}
+
+To run the web application locally, the backend and PostgreSQL database are started first through Docker Desktop using \texttt{docker compose up -d}, which hosts the REST API at \texttt{http://localhost:8080}. Inside the \texttt{SmartRiseWeb} folder, dependencies are installed with \texttt{npm install} and the application is launched with \texttt{npm run dev}. Vite then serves the site locally at \texttt{http://localhost:5173} and updates it automatically as files are edited.
