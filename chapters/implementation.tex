@@ -8,8 +8,8 @@ The SmartRise backend uses several frameworks and libraries, including:
 
 \begin{itemize}
 	\item \textbf{ASP.NET Core} is the main framework that allows the backend to use controllers, dependency injection, \texttt{HttpClient} and \texttt{BackgroundService}.
-	\item \textbf{\texttt{Microsoft.\allowbreak AspNetCore.\allowbreak Authentication.\allowbreak JwtBearer}} and \textbf{\texttt{System.\allowbreak IdentityModel.\allowbreak Tokens.\allowbreak Jwt}} are used to verify and sign JWT tokens for protected endpoints.
-	\item \textbf{\texttt{Npgsql.\allowbreak EntityFrameworkCore.\allowbreak PostgreSQL}} connects Entity Framework Core with the PostgreSQL database and ensures access to the data through \texttt{AppDbContext}.
+	\item \textbf{Microsoft.\allowbreak AspNetCore.\allowbreak Authentication.\allowbreak JwtBearer} and \textbf{System.\allowbreak IdentityModel.\allowbreak Tokens.\allowbreak Jwt} are used to verify and sign JWT tokens for protected endpoints.
+	\item \textbf{Npgsql.\allowbreak EntityFrameworkCore.\allowbreak PostgreSQL} connects Entity Framework Core with the PostgreSQL database and ensures access to the data through \texttt{AppDbContext}.
 	\item \textbf{Docker} and \textbf{Docker Compose} are used to package the whole backend and database, map the necessary ports and prepare them to run in any development environment.
 \end{itemize}
 
