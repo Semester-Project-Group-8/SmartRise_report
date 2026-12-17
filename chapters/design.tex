@@ -47,48 +47,36 @@ An essential part of the SmartRise mobile application is Bluetooth Low Energy sc
 
 
 \section{Beacon}
-The SmartRise Pico W firmware uses a layered, event-driven design with a Finite State Machine (FSM) to manage its operations. It runs directly on the RP2040 processor and is written in C++17. It uses the Raspberry Pi Pico SDK, BTstack for Bluetooth communication, lwIP for networking, and hardware drivers for I2C and flash memory.
+
+The SmartRise Pico W firmware was designed using a layered, event-driven architecture based on a Finite State Machine (FSM). The main goal was to create a flexible system that could identify desk clusters while allowing administrators to configure devices without modifying the firmware.
 
 \subsection{Architecture}
-\begin{enumerate}
-    \item Hardware
-        \begin{itemize}
-            \item Microcontroller: Raspberry Pi Pico W (RP2040)
-            \item Wireless Communication: Infineon CYW43439 2.4GHz Wi-Fi / BLE wireless controller
-            \item Button: Push button connected to GPIO 10 with internal pull-down resistor
-            \item Display: SSD1306 128x64 Monochrome OLED Display connected via I2C0
-        \end{itemize}
-    \item Drivers \& Hardware Abstraction
-        \begin{itemize}
-            \item Pico SDK standard drivers (pico\_stdlib, hardware\_i2c, hardware\_flash).
-            \item hw::I2cBus: Low-level I2C bus master with automatic stuck-bus clearing routine.
-            \item hw::Ssd1306: Graphics renderer providing frame buffering, pixel manipulation, and font bitmap drawing.
-            \item ConfigStorage: Sector-level flash memory manager operating directly on memory-mapped XIP flash memory.
-        \end{itemize}
-    \item Protocol Stacks \& Middleware:
-        \begin{itemize}
-            \item BTstack: BlueKitchen Bluetooth stack for non-connectable BLE advertising.
-            \item lwIP: Light-Weight IP stack for TCP socket listening and HTTP packet processing.
-        \end{itemize}
-    \item Application \& Orchestration
-        \begin{itemize}
-            \item SmartRise: Central orchestrator class executing the main FSM, false press prevention, mode transition, and OLED UI updates.
-            \item Beacon: Component encapsulating BLE advertising configuration and BTstack state callbacks.
-            \item HttpServer: Component wrapping non-blocking TCP socket callbacks for web configuration.
-        \end{itemize}
-\end{enumerate}
-\begin{figure}[h] 
+The Raspberry Pi Pico W was selected because it supports both Bluetooth Low Energy (BLE) and Wi-Fi communication. BLE is used to broadcast identification data to nearby smartphones, while Wi-Fi allows administrators to configure the device through a website.
+
+The firmware separates hardware management, communication, and application logic into different components. The \texttt{Beacon} class manages BLE advertising, while \texttt{HttpServer} handles configuration requests. Hardware-related operations are handled by \texttt{I2cBus}, \texttt{Ssd1306}, and \texttt{ConfigStorage}. The \texttt{SmartRise} class coordinates these components and manages the operating modes. This separation makes the firmware easier to maintain and allows individual components to be modified without significantly affecting the others.
+Figure~\ref{fig:pico_uml} illustrates the relationships between these components.
+\begin{figure}[H] 
     \centering 
     \includegraphics[width=\textwidth]{media/PicoUML.png} 
     \caption{UML class diagram of the SmartRise Pico W firmware architecture} 
     \label{fig:pico_uml} 
 \end{figure} 
-\begin{figure}[h] 
+
+
+\subsection{Design Decisions}
+One of the main design decisions was to use an FSM with two operating modes: \texttt{BEACON} and \texttt{SETUP}. In beacon mode, the Pico W broadcasts its major and minor values through BLE. These values identify a desk cluster, which can contain multiple desks.
+In setup mode, BLE advertising is stopped, and the device connects to Wi-Fi. This allows administrators to configure the major and minor values through the HTTP calls instead of having them hard-coded into the firmware. The values are stored in flash memory so they remain available after restarting the device.
+Separating the modes also reduces the complexity of managing BLE and Wi-Fi simultaneously. However, the beacon cannot be detected during configuration. This was considered acceptable because configuration in most cases is only required once on first use or occasionally on office reorganization.
+Using one Pico W for multiple desks also reduces hardware requirements and simplifies deployment. The disadvantage is that BLE detection only identifies the nearby desk cluster, not the exact desk thus delegating more work for the backend.
+Figure~\ref{fig:setup_sequence} illustrates the major and minor values configuration process as an administrator.
+\begin{figure}[H] 
     \centering 
     \includegraphics[width=\textwidth]{media/SetUpSequence.png} 
-    \caption{Sequence diagram illustrating the setup process of the SmartRise Pico W firmware} 
+    \caption{Sequence diagram illustrating the configuration process of the SmartRise Pico W firmware} 
     \label{fig:setup_sequence} 
 \end{figure} 
+
+
 \section{Database} The database is responsible for storing all data in SmartRise, including information related to users, desks or tickets. It uses PostgreSQL version 16 as the database management system.\par
 The architecture is based on PostgreSQL, as it is a good fit for SmartRise. Postgres is a relational database management system that is scalable and works well with .NET C\# applications. It is also compatible with Entity Framework Core, which is responsible for the object-relational mapping between the backend and the database.\par
 The database consists of six tables, each responsible for different entities. The Employee table stores information, credentials and roles for each user, regardless of their specific position. The Admin table merely stores references to the list of employees who have administrator privileges. The third table, Department, is responsible for storing information and operating hours. Each department contains desks, which are stored in the fourth table. The table stores information about the user's preferred settings and assignment. Attributes from departments and desks called major and minor help identify a desks cluster, which is used for identifying their respective beacons. The fifth table, called Tickets, stores information regarding any technical issues related to a user's desk. The final table stores information regarding cleaning hours that are associated with the cleaner role's "Works In" relationship.\par
