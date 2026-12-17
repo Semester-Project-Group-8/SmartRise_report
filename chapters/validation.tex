@@ -1,4 +1,89 @@
-\chapter{Validation} 
-Details the testing and validation processes to ensure the system meets the specified requirements. Includes test cases, results, and analysis of the performance or functionality of the solution. 
-\section{[Sub-section]} Lorem ipsum 
-\subsection{[Sub-sub-section]} Lorem ipsum
+\section{Validation}
+This chapter evaluates whether the SmartRise system meets its functional requirements. The validation focuses on the main system components, their integration, and the overall functionality of the solution.
+\subsection{Component Testing}
+Every component of the SmartRise system was tested with unit, and manual tests to ensure they function correctly in isolation. The following components were tested:
+\begin{itemize} 
+    \item \textbf{Backend:} For backend services and communication with Wifi2Ble API, unit tests were implemented using Nunit3 framework focusing on the core business logic. The tests covered user authentication, password hashing, syncing desks with the API, desk height adjustment, desk cluster management, and height preference storage. It was verified that the backend correctly handles HTTP requests with valid and invalid data via Postman.
+    \item \textbf{Mobile Application:}  For the mobile application, unit tests were created using Jest and React Native Testing Library with mocked API responses and secure storage. Unit tests covered authentication, user preferences, API communication, Bluetooth permissions, and automatic data refreshing
+    \item \textbf{Web Application:} The web application was tested using Vitest and React Testing Library also using mocked API responses and secure storage. Test cases focused on administrator authentication, user and desk management, department management and HTTP request and response handling.
+    \item \textbf{Pico W:} Everything on the Pico W was tested manually.BLE advertising was tested with external BLE reader application on Android and iPhone, configuration of major and minor values were tested using Postman. 
+    \end{itemize}
+\subsection{Integration Testing}
+The SmartRise system was tested as a whole to ensure that all components can work together correctly and as expected. The integration tests focused on the following scenarios:
+\begin{itemize} 
+    \item Creating a new user and logging in to the mobile application.
+        \begin{enumerate}
+            \item The user enters their information in the mobile application and submits the registration form.
+            \item The backend validates the information and creates a new user account.
+            \item An administrative user approves the new user account in the web application.
+            \item The user logs in to the mobile application using their credentials.
+            \item The user sets a preferred desk height in the mobile application, which is saved to the backend.
+            \item Verify that the user and user's preferred desk height is stored correctly in the database and can be retrieved later.
+        \end{enumerate}
+    \item Configuring the Pico W beacon.
+        \begin{enumerate}
+            \item The administrator swithches the Pico W to configuration mode by pressing the button on the device.
+            \item The administrator logs in to the web application and navigates to the pico setup section.
+            \item The administrator enters the ip address of the Pico W show on the device.
+            \item The administrator sets the major and minor values for the Pico W beacon in the web application and submits the configuration.
+            \item The web application sends the configuration to the Pico the values, which are stored in its flash memory.
+            \item Verify that the Pico W advertises the correct major and minor values using an external BLE reader application on Android or iPhone.
+        \end{enumerate}
+    \item Beacon detection and desk adjustment.
+        \begin{enumerate}
+            \item The user logins to the mobile application and enables Bluetooth.
+            \item The user approches the Pico W and the mobile application detects it via BLE.
+            \item The mobile application sends a command to the backend to adjust the desk height according to the user's preferences.
+            \item The backend communicates with the Wifi2Ble API to send the adjustment command to the Pico W, which controls the desk's motor.
+            \item Verify that the desk moves to the correct height.
+        \end{enumerate}
+    \item Cleaner desk controll.
+        \begin{enumerate}
+            \item The cleaner logs in to the mobile application
+            \item The cleaner selects the department then presses the button in the application to set the desk to maximum height.
+            \item The mobile application sends a command to the backend to adjust the desk height to the cleaning position.
+            \item The backend send the adjustment command to the Wifi2Ble, which controls the desk's motor.
+            \item Verify that all the desks in the selected department move to the max position.
+        \end{enumerate}
+\end{itemize}
+\subsection{Test Results}
+Test results were recorded during the integration testing phase. Each test case was executed multiple times to ensure consistency and reliability of the results. The outcomes of the tests were documented, and any discrepancies or unexpected behaviours were noted for further investigation.
+
+\begin{table}[H]
+    \centering
+    \caption{Summary of SmartRise integration tests}
+    \label{tab:validation}
+
+    \begin{tabular}{|p{3.5cm}|p{6cm}|c|}\hline\textbf{Test} & \textbf{Expected Result} & \textbf{Result} \\ \hline
+
+        {\raggedright\hyphenpenalty=10000
+        User registration\par}
+        &
+        {\raggedright\hyphenpenalty=10000
+        User is approved, can log in, and preferences are stored correctly.\par}
+        & Passed \\ \hline
+
+        {\raggedright\hyphenpenalty=10000
+        Pico W configuration\par}
+        &
+        {\raggedright\hyphenpenalty=10000
+        Updated major and minor values are stored and advertised correctly.\par}
+        & Passed \\ \hline
+
+        {\raggedright\hyphenpenalty=10000
+        Automatic desk adjustment\par}
+        &
+        {\raggedright\hyphenpenalty=10000
+        Beacon detection triggers adjustment to the user's saved height.\par}
+        & Passed \\ \hline
+
+        {\raggedright\hyphenpenalty=10000
+        Cleaner desk control\par}
+        &
+        {\raggedright\hyphenpenalty=10000
+        All desks in the selected department move to the cleaning position.\par}
+        & Passed \\ \hline \end{tabular}
+\end{table}
+
+\subsection{Discussion and Limitations}
+All four integration tests passed by deadline, demonstrating that the core functionalities of SmartRise work as intended. During testing, several issues were identified and resolved thanks to these tests. Some API endpoints initially had incorrect role-based access restrictions, which were refined to ensure that users could only access the appropriate functionality. Another issue occurred during registration, where creating an account with an existing email address would overwrite the existing user's details instead of rejecting the registration. This behaviour was corrected to prevent unintended changes to user data. The system was not tested on a large scale or evaluated by external testers. Future testing should focus on larger deployments and involve independent users to identify potential reliability and usability issues.
