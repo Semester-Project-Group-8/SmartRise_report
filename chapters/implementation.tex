@@ -81,9 +81,35 @@ User handling in the backend is divided between the UserController, UserService,
 
 \subsubsection{User Registration}
 
-When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid before calling the UserService. The UserService first checks whether an account with the same email address already exists in the database. If the email is available, a new user is created. The account is given a unique ID, and its status set to pending and its role set to default. This means that newly registered employees cannot immediately use the application. Their account must first be approved by an administrator.
+When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid then calls the CreateAsync() method in UserService. The service first checks whether an employee with the provided email address already exists. If the email is available, a new user is initialized as shown below in Listing~\ref{lst:userinitialization}.
 
-The password is processed before the user is saved in the database. The UserService uses the PasswordService for this operation. 
+\begin{lstlisting}[
+language={[Sharp]C},
+caption={Initialization of a new employee account},
+label={lst:userinitialization},
+float=H
+]
+if (employee.Id == Guid.Empty)
+{
+    employee.Id = Guid.NewGuid();
+}
+
+if (string.IsNullOrEmpty(employee.AccountStatus))
+{
+    employee.AccountStatus = "pending";
+}
+
+if (string.IsNullOrEmpty(employee.Role))
+{
+    employee.Role = "default";
+}
+\end{lstlisting}
+
+The Guid.NewGuid() method generates a globally unique identifier (GUID) if one has not already been provided. The account status and role are initialized to \texttt{pending} and \texttt{default}, when their values are empty.
+
+The pending status is used to identify accounts that have not yet been approved by an administrator.
+
+Before the employee is saved, UserService calls PasswordService to hash the provided password. The employee is then added to the database context, and SaveChangesAsync() persists the changes.
 
 \subsubsection{Password Hashing}
 
@@ -95,9 +121,46 @@ The login process is handled by the LoginController and LoginService. When a use
 
 The controller first checks that the request contains valid data and that neither the email address nor the password is empty. The request is then passed to the LoginService, which searches for an employee with the provided email address in the database.
 
-If no employee with that email address exists, or if the provided password does not match the stored password, the login is rejected. Otherwise, the service generates a JSON Web Token (JWT). This token contains the user's email address, a unique token ID and their role. It is signed using a security key and is valid for two months.
+If no employee with that email address exists, or if the provided password does not match the stored password, the login is rejected. 
 
-The generated token is returned to the application through the LoginResponse model. The mobile application can then store the token and include it in future requests to endpoints that require authentication. This allows the backend to identify the user and determine their permissions without requiring them to enter their login details for every request.
+If an employee is found, PasswordService is used to verify the submitted password against the stored password hash. Listing~\ref{lst:loginverification}
+
+\begin{lstlisting}[
+language={[Sharp]C},
+caption={Verification of user credentials},
+label={lst:loginverification},
+float=H
+]
+var employee = await _dbContext.Employees
+    .Include(e => e.Admin)
+    .FirstOrDefaultAsync(
+        e => e.Email == request.UserMail);
+
+if (employee == null)
+{
+    return null;
+}
+
+if (!_passwordService.VerifyPassword(
+    employee,
+    employee.PasswordHash,
+    request.Password))
+{
+    return null;
+}
+\end{lstlisting}
+
+If the employee does not exist or the password verification fails, the service returns null. The controller then responds with HTTP 401 Unauthorized.
+
+If authentication succeeds, LoginService generates a JSON Web Token (JWT). JWT authentication allows the application to authenticate subsequent requests without repeatedly sending the user's credentials.
+
+Token generation is implemented using the System.IdentityModel.Tokens.Jwt and Microsoft.IdentityModel.Tokens libraries.
+
+The generated token contains three claims: the user's email address, a unique token identifier, and the user's role. The subject claim identifies the user through their email address, while the Jti claim provides a unique identifier for the token. The role claim is used to detemine access to different endpoint.
+
+The token is signed using the HMAC-SHA256 algorithm and is configured to expire after two months.
+
+After generation, the token is serialized into a string and returned to the application through the LoginResponse model. The application can then include the token in the Authorization header of future requests to protected endpoints.
 
 \subsubsection{User Roles and Permissions}
 
@@ -105,7 +168,25 @@ The system has three different user roles: employee, cleaner and administrator. 
 
 The role is stored in the employee table in the database. When a user logs in, the LoginService reads this value and provides the role for the JWT. The backend can then use the role information to control access to different endpoints.
 
-Controllers use the Authorize attribute, which means that requests to its endpoints require a valid authentication token. In addition, certain operations are restricted to administrators. For example, listing all users, viewing pending accounts, approving users and deleting accounts are only available to users with the administrator role. If another user attempts to access these operations, the backend returns a 403 Forbidden response.
+ASP.NET Core provides the Authorize attribute, which is used to require authentication for protected controllers.
+
+For operations that require administrator privileges, UserController performs an additional role check Listing~\ref{lst:admincheck}.
+
+\begin{lstlisting}[
+language={[Sharp]C},
+caption={Administrator authorization},
+label={lst:admincheck},
+float=H
+]
+private bool IsAdmin() =>
+    User.IsInRole("Admin");
+\end{lstlisting}
+
+The IsInRole() method checks the role information associated with the authenticated user.
+
+If a user without administrator privileges attempts to access a restricted operation, the controller returns HTTP 403 Forbidden.
+
+This method is used for operations such as listing users, approving accounts, and deleting users, among others.
 
 \subsubsection{Account Approval and Management}
 
