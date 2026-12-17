@@ -77,11 +77,11 @@ To install it, USB debugging was enabled on the Android phone, which was then co
 \section{Backend}
 \subsection{User handling}
 
-User handling in the backend is divided between the UserController, UserService, LoginController and LoginService. The controllers handle incoming HTTP requests from the applications, while the services contain the logic for working with users and authentication. The database operations are handled through the AppDbContext using Entity Framework Core.
+User handling in the backend is divided between the UserController, UserService, LoginController, LoginService and PasswordService. The controllers handle incoming HTTP requests from the applications, while the services contain the logic for working with users and authentication. The database operations are handled through the AppDbContext using Entity Framework Core.
 
 \subsubsection{User Registration}
 
-When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid before calling the UserService. The UserService first checks whether an account with the same email address already exists in the database. If the email is available, a new user is created. The account is given a unique ID, also the status and role variables set to the default values pending and default. This means that newly registered employees cannot immediately use the application. Their account must first be approved by an administrator.
+When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid before calling the UserService. The UserService first checks whether an account with the same email address already exists in the database. If the email is available, a new user is created. The account is given a unique ID, and its status set to pending and its role set to default. This means that newly registered employees cannot immediately use the application. Their account must first be approved by an administrator.
 
 The password is processed before the user is saved in the database. The UserService uses the PasswordService for this operation. 
 
