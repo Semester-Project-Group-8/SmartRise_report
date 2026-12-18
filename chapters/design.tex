@@ -11,7 +11,52 @@ The \texttt{BLE} beacon broadcasts only two numerical identifiers called \texttt
 For security purposes, the backend is designed with stateless authentication with the use of signed \texttt{JWT} tokens that are valid for 60 days after first logging in. Tokens enable seamless automatic login and require one manual login every 60 days. User passwords are never stored as plain text as the system always runs them through the \texttt{PBKDF2} hashing algorithm and always compares hashes. Data is designed to be stored in a \texttt{PostgreSQL} relational database, which is accessed from the backend through \texttt{Entity Framework Core}. This design simplifies data manipulation and prevents SQL injection attacks. The data model connects administrators with departments, departments with physical desks and report tickets. Cleaners are in an \texttt{M:N} relationship with the departments for lifting whole desk clusters.
 
 The entire backend, as well as the database, is designed to run in \texttt{Docker} containers orchestrated with \texttt{Docker Compose}. This approach ensures the same development and test environment across all operating systems without the need to manually install and configure the database. Furthermore, containerisation simplifies future deployment of the whole project.
-\chapter{Design} 
+
+\chapter{Design}
+\section{Web Application}
+
+The web application is the administrative interface for SmartRise, allowing admins to manage desks, user accounts, Raspberry Pi Pico clusters, and reported issues from a browser. Built as a single-page application with React, JavaScript, CSS, and Vite, it communicates with the backend via a REST API and stores only the authentication token locally. Because an admin can manage one or more departments, all views and actions are filtered to their assigned department(s).
+
+
+\subsection{Architecture and Technology}
+
+The web application follows a client server architecture. The browser renders the interface and handles navigation, while the backend REST API manages all data through HTTP requests.
+
+The main technologies were chosen to fit administrative work:
+
+\begin{itemize}
+    \item React and React Router: Administrators mostly work with lists, forms, and approval queues on desktop screens. Running the tool in a browser removes the need for installation, React lets the interface be split into reusable pieces like cards and edit modals, and React Router switches pages without reloading the browser.
+    \item Vite: Chosen for its simple setup and fast browser updates during development.
+    \item Token-Based Authentication: After login, the backend returns a JSON Web Token (JWT) that is saved in local storage and attached to outgoing API requests, allowing the backend to verify each request without keeping server side sessions.
+\end{itemize}
+
+To keep the code organized, the frontend separates routing, screen components with their own CSS stylesheets, a shared authentication context, and a service layer for API calls and department access checks.
+
+\subsection{Main Workflows}
+
+When not logged in, the administrator is shown a login page and submits their email and password to the backend via a POST request. After verifying the validity of the data, the backend returns a JWT, which is saved in local storage and attached to subsequent API requests. The web application reads the admin's identity from it and matches it against the department list fetched from the backend to determine which department(s) they can manage.
+
+After logging in, administrators handle three main workflows:
+
+\begin{itemize}
+    \item User Registration Approval: Pending accounts from the mobile app can be rejected or approved with a role: employees receive an available desk in the admin's department(s), cleaners receive one or more of those departments, and new admins receive one or more unassigned departments.
+    \item Desk Management: Admins can edit desks in their department(s), changing the department, cluster (minor) number, or assigned employee, while hiding users already assigned to other departments.
+    \item Report Handling: Issues reported through the mobile app appear for that desk's department admin, who can review the details and mark them resolved via a DELETE request.
+\end{itemize}
+
+\subsection{Overview of Pages}
+
+The web application is divided into six main views:
+
+\begin{itemize}
+    \item Admin Dashboard: Landing page showing assigned department(s), pending user alerts, desk and report counts, quick links, and a desk-lifting button.
+    \item Pico Setup: Assigns desks to Raspberry Pi Pico units.
+    \item Manage Desks: Grid showing each desk's external ID, department, cluster, and assigned user, with an edit modal.
+    \item Manage Users: Pending registration cards for choosing a role, assigning a desk or department(s), and accepting or rejecting requests.
+    \item Reported Issues: Lists active reports with desk, reporter, timestamp, and issue details, plus a button to resolve them.
+    \item Profile Settings: Shows the admin's name, email, role, and managed department(s).
+\end{itemize}
+
 This chapter outlines the design of the main components of the SmartRise system. It describes their structure, functionality, interactions, providing an overview of how the system is intended to work. The SmartRise system was designed around several interconnected components, including a mobile application, a web application, a Bluetooth beacon, a backend and a database. Each of these components represent a different part of the whole system.
 
 \section{Mobile Application}
