@@ -54,7 +54,6 @@ The SmartRise Pico W firmware was designed using a layered, event-driven archite
 The Raspberry Pi Pico W was selected because it supports both Bluetooth Low Energy (BLE) and Wi-Fi communication. BLE is used to broadcast identification data to nearby smartphones, while Wi-Fi allows administrators to configure the device through a website.
 
 The firmware separates hardware management, communication, and application logic into different components. The \texttt{Beacon} class manages BLE advertising, while \texttt{HttpServer} handles configuration requests. Hardware-related operations are handled by \texttt{I2cBus}, \texttt{Ssd1306}, and \texttt{ConfigStorage}. The \texttt{SmartRise} class coordinates these components and manages the operating modes. This separation makes the firmware easier to maintain and allows individual components to be modified without significantly affecting the others.
-Figure~\ref{fig:pico_uml} illustrates the relationships between these components.
 \begin{figure}[H] 
     \centering 
     \includegraphics[width=\textwidth]{media/PicoUML.png} 
@@ -65,14 +64,13 @@ Figure~\ref{fig:pico_uml} illustrates the relationships between these components
 
 \subsection{Design Decisions}
 One of the main design decisions was to use an FSM with two operating modes: \texttt{BEACON} and \texttt{SETUP}. In beacon mode, the Pico W broadcasts its major and minor values through BLE. These values identify a desk cluster, which can contain multiple desks.
-In setup mode, BLE advertising is stopped, and the device connects to Wi-Fi. This allows administrators to configure the major and minor values through the HTTP calls instead of having them hard-coded into the firmware. The values are stored in flash memory so they remain available after restarting the device.
+In setup mode, BLE advertising is stopped, and the device connects to Wi-Fi. This allows administrators to configure the major and minor values through an HTTP call instead of having them hard-coded into the firmware. The values are stored in flash memory so they remain available after restarting the device.
 Separating the modes also reduces the complexity of managing BLE and Wi-Fi simultaneously. However, the beacon cannot be detected during configuration. This was considered acceptable because configuration in most cases is only required once on first use or occasionally on office reorganization.
 Using one Pico W for multiple desks also reduces hardware requirements and simplifies deployment. The disadvantage is that BLE detection only identifies the nearby desk cluster, not the exact desk thus delegating more work for the backend.
-Figure~\ref{fig:setup_sequence} illustrates the major and minor values configuration process as an administrator.
 \begin{figure}[H] 
     \centering 
     \includegraphics[width=\textwidth]{media/SetUpSequence.png} 
-    \caption{Sequence diagram illustrating the configuration process of the SmartRise Pico W firmware} 
+    \caption{Configuration process of the SmartRise Pico W firmware} 
     \label{fig:setup_sequence} 
 \end{figure} 
 
