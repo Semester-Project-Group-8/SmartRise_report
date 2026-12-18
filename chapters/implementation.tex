@@ -1,7 +1,7 @@
 \chapter{Implementation}
 \section{Web Application}
 
-The web application is implemented in JavaScript and JSX using React for client-side routing, Vite for development and bundling, and ESLint for linting. For styling, standard CSS files rather than an external UI library. Backend requests are made using the browser's built-in fetch API. React hooks (\texttt{useState}, \texttt{useEffect}, and \texttt{useContext}) manage screen state, initial data loading, and shared login state.
+The web application is implemented in JavaScript and JSX using React, \texttt{react-router-dom} for client-side routing, Vite for development and bundling, and ESLint for linting. Standard CSS files are used for styling instead of an external UI library, backend requests use the browser's built-in \texttt{fetch} API, and React hooks (\texttt{useState}, \texttt{useEffect}, and \texttt{useContext}) manage state, data loading, and shared login state.
 
 \subsection{Entry Point, Routing, and File Layout}
 
@@ -11,27 +11,27 @@ The application starts in \texttt{src/main.jsx}, which renders \texttt{App.jsx} 
 
 The rest of the source code inside \texttt{src/} is split into two main folders:
 \begin{itemize}
-    \item \texttt{screens/}: contains the seven pages of the application (\texttt{AdminLogin}, \texttt{AdminScreen}, \texttt{AdminAllDesks}, \texttt{AdminNewUsers}, \texttt{AdminReported}, \texttt{AdminPicoSetup}, and \texttt{AdminProfile}), each with its own CSS file. Smaller page-specific components, such as \texttt{EditDeskModal} and \texttt{RequestCard}, are kept inside the same file as their parent screen.
-    \item \texttt{services/}: holds the shared logic in \texttt{AuthContext.jsx}, \texttt{api.js}, and \texttt{adminDepRights.js}.
+    \item \texttt{screens}: contains the seven pages of the application (\texttt{AdminLogin}, \texttt{AdminScreen}, \texttt{AdminAllDesks}, \texttt{AdminNewUsers}, \texttt{AdminReported}, \texttt{AdminPicoSetup}, and \texttt{AdminProfile}), each with its own CSS file. Smaller page-specific components, such as \texttt{EditDeskModal} and \texttt{RequestCard}, are kept inside the same file as their parent screen.
+    \item \texttt{services}: holds the shared logic in \texttt{AuthContext.jsx}, \texttt{api.js}, and \texttt{adminDepRights.js}.
 \end{itemize}
 
 
 \subsection{Authentication and API Requests}
 
-Session state is managed by \texttt{AuthContext.jsx}, which reads and updates the administrator's JWT in \texttt{localStorage}. When an administrator signs in on \texttt{AdminLogin.jsx}, that screen calls \texttt{fetch} directly against \texttt{POST /api/login} and stores the returned token through the context.
+\texttt{AuthContext.jsx} manages the administrator's JWT in \texttt{localStorage}. During login, \texttt{AdminLogin.jsx} is the only screen that calls \texttt{fetch} directly (\texttt{POST /api/login}) and saves the returned token through the context.
 
-All other backend communication is grouped into asynchronous functions inside \texttt{services/api.js}, using a shared \texttt{BASE\_URL} (\texttt{http://localhost:8080}). This file covers desk queries and cluster updates, desk assignment and unassignment, Raspberry Pi Pico synchronization and bulk desk lifting, department queries and creation, user and pending-approval endpoints, and fetching or deleting reports. A shared \texttt{getAuthHeaders} helper reads the stored token from \texttt{localStorage} and attaches it as a \texttt{Bearer} header to outgoing requests.
+All other backend requests are grouped as asynchronous functions in \texttt{services/api.js} using a shared \texttt{BASE\_URL} (\texttt{http://localhost:8080}), covering desks, Pico clusters, bulk lifting, departments, users, and reports. A shared \texttt{getAuthHeaders} helper attaches the stored token as a \texttt{Bearer} header to outgoing requests.
 
 \subsection{Department Filtering}
 
-Because department permissions are not stored inside the JWT, \texttt{services/adminDepRights.js} determines which departments belong to the logged-in administrator in the browser:
+Because department permissions are not stored in the JWT, \texttt{services/adminDepRights.js} determines access in the browser:
 \begin{enumerate}
-    \item \texttt{getTokenIdentifiers} decodes the Base64URL encoded JWT payload from \texttt{localStorage} and extracts user identifier claims (including email and user ID fields).
-    \item \texttt{getCurrentAdmin} matches those extracted claims against the user list loaded from the backend to locate the logged-in administrator record.
-    \item \texttt{getAdminDepartments} filters the backend's department list down to departments whose \texttt{adminId} or \texttt{admin.email} matches the logged-in administrator, and sorts them by their \texttt{major} number.
+    \item \texttt{getTokenIdentifiers} decodes the JWT payload and extracts user claims (including email and ID).
+    \item \texttt{getCurrentAdmin} matches those claims against the backend user list to find the logged-in admin.
+    \item \texttt{getAdminDepartments} filters departments by matching \texttt{adminId} or \texttt{admin.email} and sorts them by \texttt{major}.
 \end{enumerate}
 
-When an administrative screen opens, it loads the endpoints it needs in parallel with \texttt{Promise.all} (such as desks, departments, users, and reports) and builds ID lookup objects in memory so related records can be matched without extra requests. Each screen then passes the loaded departments and users into \texttt{getAdminDepartments} and stores the resulting department IDs in a \texttt{Set} to filter its view. This limits the dashboard counters, desk grid, report list, and Raspberry Pi Pico desk options to the administrator's department(s). In \texttt{AdminAllDesks}, users belonging to other departments are also excluded from the assignment dropdown, while \texttt{AdminNewUsers} restricts employee desk choices and cleaner department choices to the administrator's own department(s) and shows unassigned departments when approving a new administrator.
+When a screen opens, it loads its required endpoints in parallel with \texttt{Promise.all} and stores the IDs from \texttt{getAdminDepartments} in a \texttt{Set}. This filters dashboard counts, desks, reports, Pico options, and assignment dropdowns to the admin's assigned department(s).
 
 \subsection{Local Setup}
 
