@@ -16,7 +16,9 @@ The system is tied together by the final actor, the administrator. Each departme
 
 \section{Delimitation}
 
-During the project's development, the team faced various limitations. The mobile app was developed only for Android and could not be made on iOS. On Android, Bluetooth restrictions caused the app to stop scanning for a signal if it was force stopped. This could happen if the phone for example ran out of battery or the app remained unused for an extended period of time. The app then had to be opened again to resume Bluetooth scanning. 
+During the project's development, the team faced various limitations. The mobile app was developed only for Android and could not be made available on iOS. Apple’s Bluetooth security restrictions prevented the team from implementing background Bluetooth scanning. 
+
+On Android, Bluetooth scanning relied on a background service.  If this service was shut down, scanning stopped as well. This could happen if, for example, the app was force stopped, the phone ran out of battery, or the app was not used for a longer period of time. The app then had to be opened again to resume Bluetooth scanning.
 
 The system could not be tested with a real LINAK height-adjustable desk. In addition, limited development time and an insufficient number of Raspberry Pi Pico W devices prevented the team from expanding and testing the system on a larger scale.
 
