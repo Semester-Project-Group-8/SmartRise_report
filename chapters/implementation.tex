@@ -1,4 +1,4 @@
-\chapter{Implementation} 
+\chapter{Implementation}
 
 This chapter describes the implementation of the SmartRise system, covering its main components and how they work together. It includes the Raspberry Pi Pico W installed for each cluster of desks, the C\# ASP.NET backend and database, the React web application used by administrators, and the React Native mobile application developed for employees and cleaning staff.
 
@@ -40,6 +40,34 @@ modelBuilder.Entity<Desk>(entity =>
 \end{lstlisting}
 Having the database managed by an SQL initialization script that is run every time it is created, eliminated the need for most database migrations during the development phase, this being another benefit of the database-first approach. This allowed for quick changes of the implementation without time consuming migrations.\par
 While going through some changes, notably the reworking of the Admin table or adding and removing attributes, the database did not go through major implementation versions. The database-first approach used in development allowed for it's creation, without the need for major refactoring.
+
+\section{Backend implementation}
+
+This section covers the concrete backend implementation in .NET 9. The code is divided into six main directories: \texttt{Controllers}, \texttt{Services}, \texttt{Models}, \texttt{Workers}, \texttt{Clients} and \texttt{Database}. The application’s configuration and registration of its components take place in \texttt{Program.cs} using the built-in dependency injection container. Separate classes containing the business logic, including \texttt{DeskService}, \texttt{UserService} and \texttt{LoginService}, are registered as \texttt{Scoped}, which makes sure that a new instance is created for every incoming request. Furthermore, the container registers the database context \texttt{AppDbContext}, the HTTP client \texttt{DeskClient}, used for communication with the external WIFI2BLE API, and \texttt{DeskHeartbeatMonitor} as a hosted service. Additionally, \texttt{Program.cs} configures request authentication, as well as CORS to enable communication coming from the frontend running on a different port than the backend.
+
+The SmartRise backend uses several frameworks and libraries, including:
+
+\begin{itemize}
+	\item \textbf{ASP.NET Core} is the main framework that allows the backend to use controllers, dependency injection, \texttt{HttpClient} and \texttt{BackgroundService}.
+	\item \textbf{Microsoft.\allowbreak AspNetCore.\allowbreak Authentication.\allowbreak JwtBearer} and \textbf{System.\allowbreak IdentityModel.\allowbreak Tokens.\allowbreak Jwt} are used to verify and sign JWT tokens for protected endpoints.
+	\item \textbf{Npgsql.\allowbreak EntityFrameworkCore.\allowbreak PostgreSQL} connects Entity Framework Core with the PostgreSQL database and ensures access to the data through \texttt{AppDbContext}.
+\end{itemize}
+
+The main logic of desk movement is implemented in \texttt{DeskController} and \texttt{DeskService}. User endpoints are protected using the \texttt{[Authorize]} attribute and the JWT middleware checks the HTTP request header for a valid signed token. The token’s claims are then unpacked and the user’s identity is loaded from them. The controller handles two incoming beacon events (\texttt{"entered"} and \texttt{"exited"}), together with periodic heartbeats. It passes the validated data and the user’s email to \texttt{DeskService}. For detection events, \texttt{DeskService} chooses either \texttt{PreferredHeight} or \texttt{CompanyHeight}, moves the user’s desk using \texttt{DeskClient} and updates or clears \texttt{LastBeaconSeenAt}. For heartbeats, it only refreshes \texttt{LastBeaconSeenAt} to keep track of active presence. The controller also contains endpoints for direct desk height adjustment, height adjustment for all desks, assignment and unassignment of desks and setting up the beacon.
+
+The HTTP client \texttt{DeskClient} takes care of the communication with the external WIFI2BLE API. It loads the base URL (\texttt{Wifi2Ble:BaseUrl}) and the API key (\texttt{Wifi2Ble:ApiKey}) from the application’s configuration file. Using this client, the backend reads all connected desks and changes their position through a \texttt{PUT} request containing the desired position in millimetres. The sync endpoint loads external desk IDs from the WIFI2BLE API and stores new desks in PostgreSQL with default heights. The cleaner endpoints lift all desks in a specific department or cluster to a predefined height of 1320 mm. The automatic reset after one hour of inactivity is managed by the \texttt{DeskHeartbeatMonitor} class, which inherits from \texttt{BackgroundService}, runs continuously in the background and triggers a check every minute using \texttt{PeriodicTimer}. Because \texttt{DeskHeartbeatMonitor} runs in the background while \texttt{DeskService} and \texttt{AppDbContext} are scoped, it creates a new DI scope on every tick using \texttt{IServiceScopeFactory}. From this scope it retrieves \texttt{DeskService} and calls the \texttt{ResetDesksWithStaleHeartbeatsAsync} method to reset stale desks back to company height, as shown in Listing~\ref{lst:heartbeat-monitor}.
+\begin{lstlisting}[language={[Sharp]C}, float=htbp, caption={Background heartbeat check in \texttt{DeskHeartbeatMonitor}.}, label={lst:heartbeat-monitor}]
+protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+{
+    using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+    while (await timer.WaitForNextTickAsync(stoppingToken))
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var deskService = scope.ServiceProvider.GetRequiredService<DeskService>();
+        await deskService.ResetDesksWithStaleHeartbeatsAsync();
+    }
+}
+\end{lstlisting}
 
 \section{Mobile app } 
 \subsection{Libraries} 
