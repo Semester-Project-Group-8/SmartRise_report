@@ -73,3 +73,164 @@ At the beginning of development, the application was tested using Expo Go, which
 
 However, once the project's own module for Bluetooth beacon scanning was added, the application could no longer rely on Expo Go, and the team switched to a development build. This is a version of the application that contains the project's own native code and is installed on the phone as a separate application.
 To install it, USB debugging was enabled on the Android phone, which was then connected to the computer with a cable. The terminal command npx expo run:android, built the application and installed it on the phone. After that, a new build was only needed when the native code or the app configuration changed. Changes to the TypeScript code were still loaded directly from the development server.
+\subsection{User handling}
+
+User handling in the backend is divided between the UserController, UserService, LoginController, LoginService and PasswordService. The controllers handle incoming HTTP requests from the applications, while the services contain the logic for working with users and authentication. The database operations are handled through the AppDbContext using Entity Framework Core.
+
+\subsubsection{User Registration}
+
+When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid then calls the CreateAsync() method in UserService. The service first checks whether an employee with the provided email address already exists. If the email is available, a new user is initialized.
+
+\begin{lstlisting}[
+language={[Sharp]C},
+caption={Initialization of a new employee account},
+label={lst:userinitialization},
+float=H
+]
+Create(Employee employee)
+{       
+      var existingEmployee = await _context.Employees
+            .FirstOrDefaultAsync(e => e.Email == employee.Email);
+
+      if (existingEmployee != null)
+      {
+      existingEmployee.Name = string.IsNullOrWhiteSpace(employee.Name) ? existingEmployee.Name : employee.Name;
+      existingEmployee.DateOfBirth = employee.DateOfBirth != DateOnly.MinValue ? employee.DateOfBirth : existingEmployee.DateOfBirth;
+      if (string.IsNullOrWhiteSpace(existingEmployee.PasswordHash) && !string.IsNullOrEmpty(employee.PasswordHash))
+      {
+            employee.PasswordHash = _passwordService.HashPassword(employee, employee.PasswordHash);
+      }
+      existingEmployee.Role = string.IsNullOrWhiteSpace(employee.Role) ? existingEmployee.Role : employee.Role;
+      existingEmployee.AccountStatus = string.IsNullOrWhiteSpace(employee.AccountStatus) ? existingEmployee.AccountStatus : "active";
+
+      await _context.SaveChangesAsync();
+      return existingEmployee;
+      }
+
+      if (employee.Id == Guid.Empty)
+      {
+      employee.Id = Guid.NewGuid();
+      }
+      if (string.IsNullOrEmpty(employee.AccountStatus))
+      {
+      employee.AccountStatus = "pending";
+      }
+      if (string.IsNullOrEmpty(employee.Role))
+      {
+      employee.Role = "default";
+      }
+      if (!string.IsNullOrEmpty(employee.PasswordHash))
+      {
+      employee.PasswordHash = _passwordService.HashPassword(employee, employee.PasswordHash);
+      }
+      _context.Employees.Add(employee);
+      await _context.SaveChangesAsync();
+
+      return employee;
+}
+\end{lstlisting}
+
+The Guid.NewGuid() method generates a globally unique identifier (GUID) if one has not already been provided. The account status and role are initialized to \texttt{pending} and \texttt{default}, when their values are empty.
+
+The pending status is used to identify accounts that have not yet been approved by an administrator.
+
+Before the employee is saved, UserService calls PasswordService to hash the provided password. The employee is then added to the database context, and SaveChangesAsync() persists the changes.
+
+\subsubsection{Password Hashing}
+
+% Alex's password hashing
+
+\subsubsection{Login and Authentication}
+
+The login process is handled by the LoginController and LoginService. When a user enters their email address and password in the application, the LoginController receives the information as a JSON body through a POST request to the \texttt{/api/login} endpoint.
+
+The controller first checks that the request contains valid data and that neither the email address nor the password is empty. The request is then passed to the LoginService, which searches for an employee with the provided email address in the database.
+
+If no employee with that email address exists, or if the provided password does not match the stored password, the login is rejected. 
+
+If an employee is found, PasswordService is used to verify the submitted password against the stored password hash. Listing~\ref{lst:loginverification}
+
+\begin{lstlisting}[
+language={[Sharp]C},
+caption={Verification of user credentials},
+label={lst:loginverification},
+float=H
+]
+Login(LoginRequest request)
+{
+      var employee = await _dbContext.Employees
+      .Include(e => e.Admin)
+      .FirstOrDefaultAsync(
+            e => e.Email == request.UserMail);
+
+
+      if (!_passwordService.VerifyPassword(...)) { return null; }
+
+      string role = employee.Role ...;
+
+      return GenerateJwtToken(request.UserMail, role);
+}
+\end{lstlisting}
+
+If the employee does not exist or the password verification fails, the service returns null. The controller then responds with HTTP 401 Unauthorized.
+
+If authentication succeeds, LoginService generates a JSON Web Token (JWT). JWT authentication allows the application to authenticate subsequent requests without repeatedly sending the user's credentials.
+
+Token generation is implemented using the System.IdentityModel.Tokens.Jwt and Microsoft.IdentityModel.Tokens libraries.
+
+The generated token contains three claims: the user's email address, a unique token identifier, and the user's role. The subject claim identifies the user through their email address, while the Jti claim provides a unique identifier for the token. The role claim is used to determine access to different endpoint.
+
+The token is signed using the HMAC-SHA256 algorithm and is configured to expire after two months.
+
+After generation, the token is serialized into a string and returned to the application through the LoginResponse model. The application can then include the token in the Authorization header of future requests to protected endpoints.
+
+\subsubsection{User Roles and Permissions}
+
+The system has three different user roles: employee, cleaner and administrator. Each role has different access to different parts of the application.
+
+The role is stored in the employee table in the database. When a user logs in, the LoginService reads this value and provides the role for the JWT. The backend can then use the role information to control access to different endpoints.
+
+ASP.NET Core provides the Authorize attribute, which is used to require authentication for protected controllers.
+
+For operations that require administrator privileges, UserController performs an additional role verification.
+
+\begin{lstlisting}[
+language={[Sharp]C},
+caption={Administrator authorization},
+label={lst:admincheck},
+float=H
+]
+private bool IsAdmin() =>
+    User.IsInRole("Admin");
+\end{lstlisting}
+
+The IsInRole() method checks the role information associated with the authenticated user.
+
+If a user without administrator privileges attempts to access a restricted operation, the controller returns HTTP 403 Forbidden.
+
+This method is used for operations such as listing users, approving accounts, and deleting users, among others.
+
+\subsubsection{Account Approval and Management}
+
+When an employee registers, their account is saved with the pending status. An administrator can retrieve a list of these accounts through the approval-pending endpoint and decide whether to approve or reject them.
+
+When approving an account, the administrator must select which role the user will have. For a normal employee, a desk must be assigned. For a cleaner, one or more departments must be selected. An administrator can also approve another administrator and assign departments to them.
+
+The UserService handles these different approval processes. It updates the user's account status to active and changes their role according to the selected option. For employees, the selected desk is connected to their account. Cleaners are instead connected to their assigned departments through the WorksIn table, allowing them to work in multiple departments without having an assigned desk.
+
+If an account is rejected, the UserService deletes the user from the database. Administrators can also delete existing users through the same service.
+
+\subsubsection{User Profiles and Presets}
+
+The UserService also handles information connected to individual users. It provides functions for retrieving user information, their assigned desk and their departments.
+
+Employees can also save their preferred desk heights. These values are stored in the desk table as the preferred and secondary heights. When a user changes their presets in the mobile application, a PATCH request is sent to the backend. The UserController passes the request to the UserService, which finds the user's assigned desk and updates the stored heights.
+
+This allows the preferred sitting and standing positions to remain saved between application sessions. The mobile application can retrieve the values again when the user opens their profile or home screen.
+
+\subsection{Error reporting system}
+
+Desk error reporting is handled by the ReportController and ReportService. When a user reports a problem through the mobile application, the request is sent to the backend as a POST request to the \texttt{/api/reports} endpoint. The controller checks that the request contains valid data before passing it to the ReportService. The service creates a new report in the database with the provided information, including the desk ID, the user's ID, the title, the description of the problem and the current timestamp.
+
+\subsubsection{Report Management}
+The ReportService also provides functions for retrieving and managing reports. Administrators can retrieve a list of all reports. The service allows administrators to delete them if necessary. Users can retrieve their own reports and delete them if they wish.
