@@ -15,7 +15,8 @@ The entire backend, as well as the database, is designed to run in \texttt{Docke
 \chapter{Design}
 \section{Web Application}
 
-The web application provides the administrative overview for the SmartRise system, allowing administrators to manage desks, user accounts, Raspberry Pi Pico desk clusters, and reported issues directly from a browser. It is built as a single page application with React, JavaScript, CSS, and Vite, and communicates with the backend through a REST API. All sensitive information is fetched from and persisted in the backend and only the administrator's authentication token is stored in the browser to keep them logged in. Because an admin can manage one or more departments, all views and actions are filtered to their assigned department(s).
+The web application is the administrative interface for SmartRise, allowing admins to manage desks, user accounts, Raspberry Pi Pico clusters, and reported issues from a browser. Built as a single-page application with React, JavaScript, CSS, and Vite, it communicates with the backend via a REST API and stores only the authentication token locally. Because an admin can manage one or more departments, all views and actions are filtered to their assigned department(s).
+
 
 \subsection{Architecture and Technology}
 
@@ -38,9 +39,9 @@ When not logged in, the administrator is shown a login page and submits their em
 After logging in, administrators handle three main workflows:
 
 \begin{itemize}
-    \item User Registration Approval: Accounts created through the mobile app enter a pending queue. Admin can reject a request or approve it with a role: assign employee to an available desk in one of the admin's departments, assign cleaner to one or more of those departments, and new administrators can be assigned one or more currently unassigned departments.
-    \item Desk Management: Administrators can view and edit desks in their department(s), including changing a desk's department, updating its cluster (minor) number, and assigning or unassigning employees. Employees assigned to other departments are hidden from the selection list.
-    \item Report Handling: Technical issues submitted through the mobile app appear for the relevant department's admin. After reviewing the desk, cluster, and reporter details, the administrator can mark a report as resolved, sending a DELETE request to remove it from the active list.
+    \item User Registration Approval: Pending accounts from the mobile app can be rejected or approved with a role: employees receive an available desk in the admin's department(s), cleaners receive one or more of those departments, and new admins receive one or more unassigned departments.
+    \item Desk Management: Admins can edit desks in their department(s), changing the department, cluster (minor) number, or assigned employee, while hiding users already assigned to other departments.
+    \item Report Handling: Issues reported through the mobile app appear for that desk's department admin, who can review the details and mark them resolved via a DELETE request.
 \end{itemize}
 
 \subsection{Overview of Pages}
@@ -48,12 +49,12 @@ After logging in, administrators handle three main workflows:
 The web application is divided into six main views:
 
 \begin{itemize}
-    \item Admin Dashboard: The landing page after login, showing the administrator's assigned department(s), a banner when new registrations are pending, counts of managed desks and active reports, navigation shortcuts, and a button for lifting desks.
-    \item Pico Setup: Lets administrators assign desks within their department(s) to specific Raspberry Pi Pico units.
-    \item Manage Desks: Displays a grid of desks in the administrator's department(s) with each desk's external ID, department, cluster number, and assigned user. Clicking a desk opens an edit modal for updating those details.
-    \item Manage Users: Displays pending registration requests as cards where the admin selects a role, chooses the relevant desk or department(s), and accepts or rejects the request.
-    \item Reported Issues: Lists active reports for desks in the administrator's department(s), showing desk and reporter details, submission time, title, and description, with a button to resolve each report.
-    \item Profile Settings: Displays the logged-in administrator's name, email address, role, and managed department(s).
+    \item Admin Dashboard: Landing page showing assigned department(s), pending user alerts, desk and report counts, quick links, and a desk-lifting button.
+    \item Pico Setup: Assigns desks to Raspberry Pi Pico units.
+    \item Manage Desks: Grid showing each desk's external ID, department, cluster, and assigned user, with an edit modal.
+    \item Manage Users: Pending registration cards for choosing a role, assigning a desk or department(s), and accepting or rejecting requests.
+    \item Reported Issues: Lists active reports with desk, reporter, timestamp, and issue details, plus a button to resolve them.
+    \item Profile Settings: Shows the admin's name, email, role, and managed department(s).
 \end{itemize}
 
 This chapter outlines the design of the main components of the SmartRise system. It describes their structure, functionality, interactions, providing an overview of how the system is intended to work. The SmartRise system was designed around several interconnected components, including a mobile application, a web application, a Bluetooth beacon, a backend and a database. Each of these components represent a different part of the whole system.
