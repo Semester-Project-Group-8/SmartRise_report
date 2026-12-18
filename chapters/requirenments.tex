@@ -40,48 +40,46 @@ This chapter outlines functional and non-functional requirements for the SmartRi
 \subsection{Account Registration and Authentication}
 \begin{itemize}
 \setlength{\itemsep}{0.5em}
-	\item \textbf{FR-AUTH-01} New users shall be able to register an account through the mobile application by providing their full name, email address, password, telephone number, date of birth, and height.
-	\item \textbf{FR-AUTH-02} The system shall validate registration details, reject duplicate email addresses, and place newly created accounts in a pending state until approved by an administrator.
-	\item \textbf{FR-AUTH-03} Approved users shall be able to log in with their email address and password on the mobile application (employees and cleaners) or the web application (administrators) and receive a JWT authentication token.
-	\item \textbf{FR-AUTH-04} After login, the system shall display the interface corresponding to the user's assigned role (employee, cleaner, or administrator).
+	\item \textbf{FR-AUTH-01} New users shall be able to register in the mobile app with their full name, email, password, phone number, date of birth, and height.
+	\item \textbf{FR-AUTH-02} The system shall validate registration data, reject duplicate emails, and keep new accounts pending until approved by an administrator.
+	\item \textbf{FR-AUTH-03} Approved users shall be able to log in with their email and password on mobile (employees, cleaners) or web (administrators) and receive a JWT.
+	\item \textbf{FR-AUTH-04} After login, the system shall display the interface matching the user's assigned role (employee, cleaner, or administrator).
 \end{itemize}
 
 \subsection{Employee Desk Control and Issue Reporting}
 \begin{itemize}
 \setlength{\itemsep}{0.5em}
-	\item \textbf{FR-EMP-01} Employees shall be able to view their assigned desk, its connection status, and its current height in the mobile application.
-	\item \textbf{FR-EMP-02} Employees shall be able to move their assigned desk to their saved sitting or standing height using preset buttons in the mobile application.
-	\item \textbf{FR-EMP-03} Employees shall be able to view their profile details, customize their sitting and standing height presets, and select their preferred default position (sitting or standing).
-	\item \textbf{FR-EMP-04} The mobile application shall regularly fetch the employee's sitting and standing presets from the backend so the displayed values remain up to date.
-	\item \textbf{FR-EMP-05} Employees shall be able to view an information screen listing common desk issues and suggested solutions.
-	\item \textbf{FR-EMP-06} Employees shall be able to submit an issue report containing a title and description, which the system shall store together with the employee and desk identifiers.
+	\item \textbf{FR-EMP-01} Employees shall be able to view their assigned desk, its connection status, and its current height in the mobile app.
+	\item \textbf{FR-EMP-02} Employees shall be able to move their assigned desk to saved sitting or standing heights via preset buttons.
+	\item \textbf{FR-EMP-03} Employees shall be able to view their profile, set sitting and standing presets and a default position, and keep presets synced with the backend.
+	\item \textbf{FR-EMP-04} Employees shall be able to view an information screen listing common desk issues and suggested solutions.
+	\item \textbf{FR-EMP-05} Employees shall be able to submit issue reports with a title and description, stored with their employee and desk IDs.
 \end{itemize}
 
 \subsection{BLE Detection and Automatic Desk Adjustment}
 \begin{itemize}
 \setlength{\itemsep}{0.5em}
-	\item \textbf{FR-BLE-01} Each Raspberry Pi Pico W device shall periodically broadcast a BLE advertisement containing the \textit{Major} (department) and \textit{Minor} (cluster) identifiers for its desk cluster.
-	\item \textbf{FR-BLE-02} The mobile application shall scan in the background for the BLE beacon matching the logged in employee's assigned \textit{Major} and \textit{Minor} identifiers while showing a persistent notification that scanning is active.
-	\item \textbf{FR-BLE-03} When a matching BLE beacon is detected, the mobile application shall notify the backend, which shall look up the employee's assigned desk and preferred height and send a command to adjust the desk automatically.
-	\item \textbf{FR-BLE-04} If an employee does not have an assigned desk, the backend shall reject the adjustment request and leave all desks unchanged.
-	\item \textbf{FR-BLE-05} The mobile application shall send a periodic heartbeat to the backend. If no heartbeat is received for one hour, or if the matching BLE beacon signal remains missing for one hour, the system shall reset the desk to the company's default preset height.
+	\item \textbf{FR-BLE-01} Each Raspberry Pi Pico W shall periodically broadcast BLE advertisements with \textit{Major} (department) and \textit{Minor} (cluster) IDs.
+	\item \textbf{FR-BLE-02} The mobile app shall scan in the background for the employee's assigned \textit{Major} and \textit{Minor} beacon while showing a persistent notification.
+	\item \textbf{FR-BLE-03} When a matching beacon is detected, the backend shall adjust the employee's assigned desk to their preferred height, or reject the request if no desk is assigned.
+	\item \textbf{FR-BLE-04} The mobile app shall send periodic heartbeats; if heartbeats or the BLE signal remain missing for one hour, the system shall reset the desk to the company preset height.
 \end{itemize}
 
 \subsection{Cleaning Staff Operations}
 \begin{itemize}
 \setlength{\itemsep}{0.5em}
-	\item \textbf{FR-CLN-01} Cleaning staff shall be able to view and select from the departments assigned to their account in the mobile application.
-	\item \textbf{FR-CLN-02} Cleaning staff shall be able to raise all desks within a selected department to their maximum height through the mobile application.
+	\item \textbf{FR-CLN-01} Cleaning staff shall be able to view and select from their assigned departments in the mobile app.
+	\item \textbf{FR-CLN-02} Cleaning staff shall be able to raise all desks in a selected department to maximum height.
 \end{itemize}
 
 \subsection{Administrative Management}
 \begin{itemize}
 \setlength{\itemsep}{0.5em}
-	\item \textbf{FR-ADM-01} Administrators shall be able to view a dashboard summarizing their assigned department(s), counts of managed desks and active reports, alerts for pending user registrations, and shortcuts to management pages.
-	\item \textbf{FR-ADM-02} Administrators shall be able to review pending user registrations and either reject them or approve them with a role: assigning an available desk in their department(s) to employees, assigning one or more of their departments to cleaners, or assigning one or more unassigned departments to new administrators.
-	\item \textbf{FR-ADM-03} Administrators shall be able to view desks in their assigned department(s) and edit each desk's department, cluster (\textit{minor}) identifier, and employee assignment, excluding employees already assigned to other departments.
-	\item \textbf{FR-ADM-04} Administrators shall be able to configure which desks in their department(s) belong to Raspberry Pi Pico W clusters and trigger a bulk desk-lifting action from the dashboard.
-	\item \textbf{FR-ADM-05} Administrators shall be able to view active issue reports for desks in their assigned department(s) and mark them as resolved, removing them from the active list.
-	\item \textbf{FR-ADM-06} Administrators shall be able to view their account information and managed department(s) on their profile page and log out of the web application.
-	\item \textbf{FR-ADM-07} The web application shall filter all displayed data and management actions to only include the department(s) assigned to the logged-in administrator.
+	\item \textbf{FR-ADM-01} Administrators shall be able to view a dashboard with assigned department(s), desk and report counts, pending-user alerts, navigation shortcuts, and bulk desk lifting.
+	\item \textbf{FR-ADM-02} Administrators shall be able to reject pending registrations or approve them with a role: assigning a desk to employees, own department(s) to cleaners, or unassigned department(s) to new administrators.
+	\item \textbf{FR-ADM-03} Administrators shall be able to view and edit desks in their department(s), updating the department, cluster (\textit{Minor}) ID, and assigned employee while excluding users from other departments.
+	\item \textbf{FR-ADM-04} Administrators shall be able to assign desks in their department(s) to Raspberry Pi Pico W clusters.
+	\item \textbf{FR-ADM-05} Administrators shall be able to view active reports for their department(s) and mark them resolved, removing them from the active list.
+	\item \textbf{FR-ADM-06} Administrators shall be able to view their profile and managed department(s) and log out.
+	\item \textbf{FR-ADM-07} The web app shall filter all displayed data and actions to the logged-in administrator's assigned department(s).
 \end{itemize}
