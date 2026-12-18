@@ -1,6 +1,10 @@
-\chapter{Conclusion} 
+\chapter{Conclusion}
 
-Summarizes the outcomes of the project, lessons learned, and areas for future improvement or further study. It may also reflect on how well the objectives were achieved. 
+The goal of the SmartRise project was to build an automated system for height-adjustable office desks. Team delivered a working solution connecting Raspberry Pi Pico W beacons, a Dockerized backend API with PostgreSQL, an Android app for employees and cleaners, and a web app for administrators. Overall, the main objectives were achieved: employees can save height presets, use BLE detection for automatic desk adjustments, and report problems, cleaners can lift all desks in their departments, and administrators can manage users, desks, Pico clusters, and reports for their assigned departments.
+
+Working across hardware, backend, mobile, and web showed us how important clear communication is. Agreeing on API endpoints, roles, and department rules early saved a lot of integration issues later on. Using BLE also taught team members to plan for unstable signals, which led to background scanning, periodic heartbeats, and a one-hour wait before resetting a desk.
+
+The team recognizes several improvements that would make the system stronger in the future. On the mobile side, the app could be expanded to support iOS alongside Android and notify users before their session expires. For BLE and desk automation, future versions could add automatic desk assignment for shared offices and automatically lift and lower desks when cleaning staff enter or leave a room. As for the backend and administrative side, enforcing department permissions directly on the server and archiving resolved reports instead of deleting them would improve both security and issue tracking.
 
 \section{Summary} Lorem ipsum 
 \section{Future Work} Lorem ipsum
