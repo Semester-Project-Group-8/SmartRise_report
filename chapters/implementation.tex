@@ -214,11 +214,11 @@ This method is used for operations such as approving accounts, and deleting acco
 
 When an employee registers, their account is saved with the pending status. An administrator can retrieve a list of these accounts through the approval-pending endpoint and decide whether to approve or reject them.
 
-When approving an account, the administrator must select which role the user will have. For a normal employee, a desk must be assigned. For a cleaner, one or more departments must be selected. An administrator can also approve another administrator and assign departments to them.
+When approving an account, the administrator must select the user's role. For an employee, a desk must be assigned. For a cleaner, one or more departments must be selected.
 
 The UserService handles these different approval processes. It updates the user's account status to active and changes their role according to the selected option. For employees, the selected desk is connected to their account. Cleaners are instead connected to their assigned departments through the WorksIn table, allowing them to work in multiple departments without having an assigned desk.
 
-If an account is rejected, the UserService deletes the user from the database. Administrators can also delete existing users through the same service.
+If an account is rejected, the UserService deletes the user from the database. Administrators can delete users through UserService.
 
 \subsubsection{User Profiles and Presets}
 
