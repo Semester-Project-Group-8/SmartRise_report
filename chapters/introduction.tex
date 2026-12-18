@@ -14,9 +14,11 @@ The second actor this system is designed to help is the cleaning staff. When the
 Another main objective of the automation is for each table to be set to an optimal height, that creates an aesthetic workspace, outside of office hours. This ensures the company being viewed in a professional light by anyone passing by.\par
 The system is tied together by the final actor, the administrator. Each department is managed by one administrator. They are responsible for setting up beacons, approving new users, setting default cleaning times, reviewing reported problems and reassigning users to tables. For convenience and increased overview, administrators have access to a separate web application, from where they can control the system.\par
 
-\section{Delimitation} After introducing the project and its objectives, the project scope and limitations must be defined: 
+\section{Delimitation}
 
-\begin{itemize} 
-    \item What the project will not address (e.g., specific features, areas, or use cases that are out of scope) 
-    \item Constraints or limitations (e.g., time, budget, technology, or resources)
-\end{itemize}
+During the project's development, the team faced various limitations. The mobile app was developed only for Android and could not be made on iOS. On Android, Bluetooth restrictions caused the app to stop scanning for a signal if it was force stopped. This could happen if the phone for example ran out of battery or the app remained unused for an extended period of time. The app then had to be opened again to resume Bluetooth scanning. 
+
+The system could not be tested with a real LINAK height-adjustable desk. In addition, limited development time and an insufficient number of Raspberry Pi Pico W devices prevented the team from expanding and testing the system on a larger scale.
+
+
+
