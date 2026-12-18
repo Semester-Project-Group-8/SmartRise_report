@@ -75,7 +75,7 @@ However, once the project's own module for Bluetooth beacon scanning was added, 
 To install it, USB debugging was enabled on the Android phone, which was then connected to the computer with a cable. The terminal command npx expo run:android, built the application and installed it on the phone. After that, a new build was only needed when the native code or the app configuration changed. Changes to the TypeScript code were still loaded directly from the development server.
 \subsection{User handling}
 
-User handling in the backend is divided between the UserController, UserService, LoginController, LoginService and PasswordService. The controllers handle incoming HTTP requests from the applications, while the services contain the logic for working with users and authentication. The database operations are handled through the AppDbContext using Entity Framework Core.
+User handling in the backend is divided between the UserController, UserService, LoginController, LoginService and PasswordService. The controllers handle incoming HTTP requests from the applications, while the services contain the logic for working with users and authentication.
 
 \subsubsection{User Registration}
 
@@ -130,11 +130,11 @@ Create(Employee employee)
 }
 \end{lstlisting}
 
-The Guid.NewGuid() method generates a globally unique identifier (GUID) if one has not already been provided. The account status and role are initialized to \texttt{pending} and \texttt{default}, when their values are empty.
+The Guid.NewGuid() method generates a globally unique identifier (GUID) if one has not already been provided. The account status and role are initialized to \texttt{pending} and \texttt{default}.
 
 The pending status is used to identify accounts that have not yet been approved by an administrator.
 
-Before the employee is saved, UserService calls PasswordService to hash the provided password. The employee is then added to the database context, and SaveChangesAsync() persists the changes.
+Before the employee is saved, UserService calls PasswordService to hash the provided password. The employee is saved to the database.
 
 \subsubsection{Password Hashing}
 
@@ -144,11 +144,11 @@ Before the employee is saved, UserService calls PasswordService to hash the prov
 
 The login process is handled by the LoginController and LoginService. When a user enters their email address and password in the application, the LoginController receives the information as a JSON body through a POST request to the \texttt{/api/login} endpoint.
 
-The controller first checks that the request contains valid data and that neither the email address nor the password is empty. The request is then passed to the LoginService, which searches for an employee with the provided email address in the database.
+The controller first checks that the request contains valid data. The request is then passed to the LoginService, which searches for an employee with the provided email address in the database.
 
 If no employee with that email address exists, or if the provided password does not match the stored password, the login is rejected. 
 
-If an employee is found, PasswordService is used to verify the submitted password against the stored password hash. Listing~\ref{lst:loginverification}
+If an employee is found, PasswordService is used to verify the submitted password against the stored password hash. 
 
 \begin{lstlisting}[
 language={[Sharp]C},
@@ -208,7 +208,7 @@ The IsInRole() method checks the role information associated with the authentica
 
 If a user without administrator privileges attempts to access a restricted operation, the controller returns HTTP 403 Forbidden.
 
-This method is used for operations such as listing users, approving accounts, and deleting users, among others.
+This method is used for operations such as approving accounts, and deleting accounts, among others.
 
 \subsubsection{Account Approval and Management}
 
