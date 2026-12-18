@@ -79,7 +79,7 @@ User handling in the backend is divided between the UserController, UserService,
 
 \subsubsection{User Registration}
 
-When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid then calls the CreateAsync() method in UserService. The service first checks whether an employee with the provided email address already exists. If the email is available, a new user is initialized as shown below in Listing~\ref{lst:userinitialization}.
+When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid then calls the CreateAsync() method in UserService. The service first checks whether an employee with the provided email address already exists. If the email is available, a new user is initialized.
 
 \begin{lstlisting}[
 language={[Sharp]C},
@@ -163,18 +163,8 @@ Login(LoginRequest request)
       .FirstOrDefaultAsync(
             e => e.Email == request.UserMail);
 
-      if (employee == null)
-      {
-      return null;
-      }
 
-      if (!_passwordService.VerifyPassword(
-      employee,
-      employee.PasswordHash,
-      request.Password))
-      {
-      return null;
-      }
+      if (!_passwordService.VerifyPassword(...)) { return null; }
 
       string role = employee.Role ...;
 
@@ -188,7 +178,7 @@ If authentication succeeds, LoginService generates a JSON Web Token (JWT). JWT a
 
 Token generation is implemented using the System.IdentityModel.Tokens.Jwt and Microsoft.IdentityModel.Tokens libraries.
 
-The generated token contains three claims: the user's email address, a unique token identifier, and the user's role. The subject claim identifies the user through their email address, while the Jti claim provides a unique identifier for the token. The role claim is used to detemine access to different endpoint.
+The generated token contains three claims: the user's email address, a unique token identifier, and the user's role. The subject claim identifies the user through their email address, while the Jti claim provides a unique identifier for the token. The role claim is used to determine access to different endpoint.
 
 The token is signed using the HMAC-SHA256 algorithm and is configured to expire after two months.
 
@@ -202,7 +192,7 @@ The role is stored in the employee table in the database. When a user logs in, t
 
 ASP.NET Core provides the Authorize attribute, which is used to require authentication for protected controllers.
 
-For operations that require administrator privileges, UserController performs an additional role check Listing~\ref{lst:admincheck}.
+For operations that require administrator privileges, UserController performs an additional role verification.
 
 \begin{lstlisting}[
 language={[Sharp]C},
@@ -243,4 +233,4 @@ This allows the preferred sitting and standing positions to remain saved between
 Desk error reporting is handled by the ReportController and ReportService. When a user reports a problem through the mobile application, the request is sent to the backend as a POST request to the \texttt{/api/reports} endpoint. The controller checks that the request contains valid data before passing it to the ReportService. The service creates a new report in the database with the provided information, including the desk ID, the user's ID, the title, the description of the problem and the current timestamp.
 
 \subsubsection{Report Management}
-The ReportService also provides functions for retrieving and managing reports. Administrators can retrieve a list of all reports. The service allows administrators to delete them if necessary. Users can retreive their own reports and delete them if they wish.
+The ReportService also provides functions for retrieving and managing reports. Administrators can retrieve a list of all reports. The service allows administrators to delete them if necessary. Users can retrieve their own reports and delete them if they wish.
