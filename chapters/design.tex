@@ -30,7 +30,7 @@ The main technologies were chosen to fit administrative work:
     \item Token-Based Authentication: After login, the backend returns a JSON Web Token (JWT) that is saved in local storage and attached to outgoing API requests, allowing the backend to verify each request without keeping server side sessions.
 \end{itemize}
 
-To keep the code organized, the frontend separates routing, screen components with their own CSS stylesheets, a shared authentication context, and a service layer for API calls and department access checks.
+For modularity, the frontend follows a layered structure separating routing, screen components and CSS stylesheets, a shared authentication context and a service layer for API calls and department access checks.
 
 \subsection{Main Workflows}
 
@@ -50,8 +50,8 @@ The web application is divided into six main views:
 
 \begin{itemize}
     \item Admin Dashboard: Landing page showing assigned department(s), pending user alerts, desk and report counts, quick links, and a desk-lifting button.
-    \item Pico Setup: Assigns desks to Raspberry Pi Pico units.
-    \item Manage Desks: Grid showing each desk's external ID, department, cluster, and assigned user, with an edit modal.
+    \item Pico Setup: Manages desk clusters and assigns desks to Raspberry Pi Pico units.
+    \item Manage Desks: Grid showing each desk's external ID, department, assigned user, with a pop-up window for editing those details.
     \item Manage Users: Pending registration cards for choosing a role, assigning a desk or department(s), and accepting or rejecting requests.
     \item Reported Issues: Lists active reports with desk, reporter, timestamp, and issue details, plus a button to resolve them.
     \item Profile Settings: Shows the admin's name, email, role, and managed department(s).
