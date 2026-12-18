@@ -11,46 +11,51 @@ The \texttt{BLE} beacon broadcasts only two numerical identifiers called \texttt
 For security purposes, the backend is designed with stateless authentication with the use of signed \texttt{JWT} tokens that are valid for 60 days after first logging in. Tokens enable seamless automatic login and require one manual login every 60 days. User passwords are never stored as plain text as the system always runs them through the \texttt{PBKDF2} hashing algorithm and always compares hashes. Data is designed to be stored in a \texttt{PostgreSQL} relational database, which is accessed from the backend through \texttt{Entity Framework Core}. This design simplifies data manipulation and prevents SQL injection attacks. The data model connects administrators with departments, departments with physical desks and report tickets. Cleaners are in an \texttt{M:N} relationship with the departments for lifting whole desk clusters.
 
 The entire backend, as well as the database, is designed to run in \texttt{Docker} containers orchestrated with \texttt{Docker Compose}. This approach ensures the same development and test environment across all operating systems without the need to manually install and configure the database. Furthermore, containerisation simplifies future deployment of the whole project.
-\chapter{Design} 
+
+\chapter{Design}
 \section{Web Application}
 
-The web application was developed for administrators as a client of the backend REST API. Application stores only the authentication token locally in the browser to maintain the user's session, except for that it does not store any operational data locally. All sensitive information is fetched from and is persisted to the backend. Web application allows administrators to review and approve pending user registrations, assign desks to Raspberry Pi Pico clusters, manage desks and their beacon cluster configurations, and resolve technical issues reported by employees. For clearer data all views and management actions in the application are filtered strictly to the logged-in administrator's assigned department(s), as administrators can be assigned to one or multiple ones.
+The web application provides the administrative overview for the SmartRise system, allowing administrators to manage desks, user accounts, Raspberry Pi Pico desk clusters, and reported issues directly from a browser. It is built as a single page application with React, JavaScript, CSS, and Vite, and communicates with the backend through a REST API. All sensitive information is fetched from and persisted in the backend and only the administrator's authentication token is stored in the browser to keep them logged in. Because an admin can manage one or more departments, all views and actions are filtered to their assigned department(s).
 
-\subsection{System Architecture}
+\subsection{Architecture and Technology}
 
-To keep code base organised and easy to maintain, the web application was structured into four primary layers:
+The web application follows a client server architecture. The browser renders the interface and handles navigation, while the backend REST API manages all data through HTTP requests.
 
-\begin{itemize}
-    \item Navigation and Routing: manages navigation between views and separates the unauthenticated login flow from the protected admin screens.
-    \item Presentation: consists of modular screen components and their corresponding stylesheets, renders each view and handles user interactions.
-    \item State: uses a shared Authentication Context to hold and expose the active session token across the components, ensuring that all screens consistently reflect the currently authenticated administrator.
-    \item Service and Access-Scoping: manages all API requests to the backend and attaches the administrator's authorization token automatically. Also identifies which department(s) belong to the logged-in admin from the token so all screens filter data consistently.
-\end{itemize}
-
-\subsection{User Flows}
-
-When opening the web application for the first time, the administrator is presented with a login screen where they enter their email address and password. Data is then sent to the backend via a POST request for validation. If valid, backend returns a JSON Web Token (JWT), which the application stores in local storage and uses both to authenticate subsequent API requests and to identify which department(s) admin is authorized to manage.
-
-Once authenticated, administrators handle three core operational workflows that connect directly with the mobile application and database:
+The main technologies were chosen to fit administrative work:
 
 \begin{itemize}
-    \item User Registration Approval: new accounts registered through the mobile application enter a pending state and appear in the administrator's request queue. Admin can either reject a request or approve it by assigning a role. Approving an employee requires assigning an available desk within one of the administrator's own departments. Approving a cleaner requires assigning one or more of the administrator's departments. Approving a new administrator allows selecting one or multiple currently unassigned departments, supporting the system's functionality for multi-department administration.
-    \item Desk and Cluster Management: administrators can inspect desks belonging to their department(s) and update their configuration, including reassigning a desk, setting its cluster (\textit{minor}) identifier, and assigning or unassigning employees. Employees that are already assigned to desks in other departments are excluded from the assignment options.
-    \item Issue Resolution: technical problems submitted by employees through the mobile application are stored as tickets in the backend and displayed in the web application for the relevant department's admin. After reviewing the desk, cluster, and reporter details, the administrator can mark an issue as resolved, which sends a DELETE request to remove the ticket from the active queue.
+    \item React and React Router: Administrators mostly work with lists, forms, and approval queues on desktop screens. Running the tool in a browser removes the need for installation, React lets the interface be split into reusable pieces like cards and edit modals, and React Router switches pages without reloading the browser.
+    \item Vite: Chosen for its simple setup and fast browser updates during development.
+    \item Token-Based Authentication: After login, the backend returns a JSON Web Token (JWT) that is saved in local storage and attached to outgoing API requests, allowing the backend to verify each request without keeping server side sessions.
 \end{itemize}
 
-\subsection{Screen Types}
+To keep the code organized, the frontend separates routing, screen components with their own CSS stylesheets, a shared authentication context, and a service layer for API calls and department access checks.
 
-The web application is organized around six main administrative views:
+\subsection{Main Workflows}
+
+When not logged in, the administrator is shown a login page and submits their email and password to the backend via a POST request. After verifying the validity of the data, the backend returns a JWT, which is saved in local storage and attached to subsequent API requests. The web application reads the admin's identity from it and matches it against the department list fetched from the backend to determine which department(s) they can manage.
+
+After logging in, administrators handle three main workflows:
 
 \begin{itemize}
-    \item Admin Dashboard: entry point after login. It displays overall information about the department(s) currently managed by the administrator: conditional banner alerting when new user registrations await approval, summary cards displaying scoped counts of total desks and active reported issues, quick navigation shortcuts to desk and user management, and a control for lifting desks.
-    \item Pico Setup: provides an interface for configuring beacon and cluster mappings (\textit{major} and \textit{minor} identifiers) for Raspberry Pi Pico hardware within the administrator's assigned department(s).
-    \item Manage Desks: displays a grid of all desks assigned to the admin's department(s), showing each desk's external identifier, department, cluster, and currently assigned user. Selecting a desk opens an edit modal for updating its department, cluster number, and user assignment.
-    \item Manage Users: displays pending registration requests as individual cards where the administrator can select a role (\textit{Employee}, \textit{Cleaner}, or \textit{Admin}) assign an available desk or department for that role, and either accept or reject the request.
-    \item Reported Issues: lists active issue tickets filtered to desks within the administrator's department(s). Each card displays detailed desk data, reporting employee's details, submission timestamp, issue title and description, allowing admin to mark the issue resolved.
-    \item Admin Profile: displays the logged-in administrator's account information, including their name, email address, role, and the list of departments they are assigned to manage.
+    \item User Registration Approval: Accounts created through the mobile app enter a pending queue. Admin can reject a request or approve it with a role: assign employee to an available desk in one of the admin's departments, assign cleaner to one or more of those departments, and new administrators can be assigned one or more currently unassigned departments.
+    \item Desk Management: Administrators can view and edit desks in their department(s), including changing a desk's department, updating its cluster (minor) number, and assigning or unassigning employees. Employees assigned to other departments are hidden from the selection list.
+    \item Report Handling: Technical issues submitted through the mobile app appear for the relevant department's admin. After reviewing the desk, cluster, and reporter details, the administrator can mark a report as resolved, sending a DELETE request to remove it from the active list.
 \end{itemize}
+
+\subsection{Overview of Pages}
+
+The web application is divided into six main views:
+
+\begin{itemize}
+    \item Admin Dashboard: The landing page after login, showing the administrator's assigned department(s), a banner when new registrations are pending, counts of managed desks and active reports, navigation shortcuts, and a button for lifting desks.
+    \item Pico Setup: Lets administrators assign desks within their department(s) to specific Raspberry Pi Pico units.
+    \item Manage Desks: Displays a grid of desks in the administrator's department(s) with each desk's external ID, department, cluster number, and assigned user. Clicking a desk opens an edit modal for updating those details.
+    \item Manage Users: Displays pending registration requests as cards where the admin selects a role, chooses the relevant desk or department(s), and accepts or rejects the request.
+    \item Reported Issues: Lists active reports for desks in the administrator's department(s), showing desk and reporter details, submission time, title, and description, with a button to resolve each report.
+    \item Profile Settings: Displays the logged-in administrator's name, email address, role, and managed department(s).
+\end{itemize}
+
 This chapter outlines the design of the main components of the SmartRise system. It describes their structure, functionality, interactions, providing an overview of how the system is intended to work. The SmartRise system was designed around several interconnected components, including a mobile application, a web application, a Bluetooth beacon, a backend and a database. Each of these components represent a different part of the whole system.
 
 \section{Mobile Application}
