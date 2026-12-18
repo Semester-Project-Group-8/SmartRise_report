@@ -14,41 +14,36 @@ The SmartRise system was tested as a whole to ensure that all components can wor
     \item Creating a new user and logging in to the mobile application.
         \begin{enumerate}
             \item The user enters their information in the mobile application and submits the registration form.
-            \item The backend validates the information and creates a new user account.
             \item An administrative user approves the new user account in the web application.
             \item The user logs in to the mobile application using their credentials.
             \item The user sets a preferred desk height in the mobile application, which is saved to the backend.
-            \item Verify that the user and user's preferred desk height is stored correctly in the database and can be retrieved later.
+            \item Verify that the user and user's preferred desk height is stored correctly in the database.
         \end{enumerate}
     \item Configuring the Pico W beacon.
         \begin{enumerate}
-            \item The administrator swithches the Pico W to configuration mode by pressing the button on the device.
-            \item The administrator logs in to the web application and navigates to the pico setup section.
-            \item The administrator enters the ip address of the Pico W show on the device.
-            \item The administrator sets the major and minor values for the Pico W beacon in the web application and submits the configuration.
+            \item The administrator swithches the Pico W to configuration mode and connects through the web application.
+            \item The administrator enters the ip address of the Pico W show on the device and enters the minor and major values.
             \item The web application sends the configuration to the Pico the values, which are stored in its flash memory.
-            \item Verify that the Pico W advertises the correct major and minor values using an external BLE reader application on Android or iPhone.
+            \item Verify that the Pico W advertises the correct major and minor values using an external BLE reader.
         \end{enumerate}
     \item Beacon detection and desk adjustment.
         \begin{enumerate}
-            \item The user logins to the mobile application and grants required permissions.
-            \item The user approaches the Pico W and the mobile application detects it via BLE.
+            \item The user logins to the mobile application and grants required permissions then aproaches the Pico W.
             \item The mobile application sends a command to the backend to adjust the desk height according to the user's preferences.
-            \item The backend communicates with the Wifi2Ble API, which controls the desk's motor.
+            \item The backend communicates with the Wifi2Ble API.
             \item Verify that the desk moves to the correct height.
         \end{enumerate}
     \item Cleaner desk control.
         \begin{enumerate}
             \item The cleaner logs in to the mobile application
-            \item The cleaner selects the department then presses the button in the application to set the desk to maximum height.
+            \item The cleaner selects the department to set the desk to maximum height.
             \item The mobile application sends a command to the backend to adjust the desk height to the cleaning position.
-            \item The backend send the adjustment command to the Wifi2Ble, which controls the desk's motor.
+            \item The backend send the adjustment command to the Wifi2Ble API.
             \item Verify that all the desks in the selected department move to the max position.
         \end{enumerate}
 \end{itemize}
 \subsection{Test Results}
-Test results were recorded during the integration testing phase. Each test case was executed multiple times to ensure consistency and reliability of the results. The outcomes of the tests were documented, and any discrepancies or unexpected behaviours were noted for further investigation.
-
+Test results were recorded during the integration testing phase. Each test case was executed multiple times to ensure consistency and reliability of the results.
 \begin{table}[H]
     \centering
     \caption{Summary of SmartRise integration tests}
