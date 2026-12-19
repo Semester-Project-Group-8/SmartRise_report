@@ -1,5 +1,43 @@
-\chapter*{Appendix A} 
-The Appendix sections in the report are used to include supplementary information that is too detailed or extensive to be included in the main chapters but is still important for understanding the project. \vspace{0.5cm} Common appendices: \begin{itemize} \item Raw data or detailed calculations \item Code snippets or algorithms \item Detailed figures, graphs, or tables \item Technical specifications \item Test cases and results \item Meeting minutes or project logs \item User manuals or guides \item Legal documentation, agreements \end{itemize}
+\chapter*{Appendix A: Mobile Application Activity Diagrams}
+\phantomsection
+\addcontentsline{toc}{chapter}{Appendix A: Mobile Application Activity Diagrams}
+\label{app:activity-diagrams}
+
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{A.\arabic{figure}}
+\renewcommand{\theHfigure}{A.\arabic{figure}} % unique link targets for hyperref
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{media/create_user_activity_diagram.pdf}
+    \caption{Activity diagram of the user registration process}
+    \label{fig:create-user-activity}
+\end{figure}
+
+% Slimmer top and bottom margins (page number only, no header) so the next two diagrams are as large as possible on one page
+\newgeometry{left=1.49cm,right=1.49cm,top=0.8cm,bottom=1.5cm,headheight=0pt,headsep=0pt,footskip=0.8cm}
+\fancypagestyle{diagrampage}{\fancyhf{}\fancyfoot[C]{\color{cisgray}\fontsize{9pt}{11pt}\selectfont\thepage}}
+\pagestyle{diagrampage}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=\dimexpr\textheight-1.3cm\relax,keepaspectratio]{media/login_activity_diagram.pdf}
+    \caption{Activity diagram of the login process}
+    \label{fig:login-activity}
+\end{figure}
+\clearpage
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=\dimexpr\textheight-1.3cm\relax,keepaspectratio]{media/report_issue_activity_diagram.pdf}
+    \caption{Activity diagram of the issue reporting process}
+    \label{fig:report-issue-activity}
+\end{figure}
+\clearpage
+
+\restoregeometry
+\pagestyle{fancy}
+
 \chapter*{Appendix B: Mobile Application Source Structure}
 \phantomsection
 \addcontentsline{toc}{chapter}{Appendix B: Mobile Application Source Structure}
@@ -7,6 +45,7 @@ The Appendix sections in the report are used to include supplementary informatio
 
 \setcounter{figure}{0}
 \renewcommand{\thefigure}{B.\arabic{figure}}
+\renewcommand{\theHfigure}{B.\arabic{figure}}
 
 \begin{figure}[H]
     \centering
