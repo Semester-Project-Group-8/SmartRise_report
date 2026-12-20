@@ -52,43 +52,42 @@ During the period when the beacon is actively tracked, a heartbeat is sent to th
 %Frontend web
 \section{Web Application}
 
-The web application was developed for administrators as a client of the backend REST API. Application stores only the authentication token locally in the browser to maintain the user's session, except for that it does not store any operational data locally. All sensitive information is fetched from and is persisted to the backend. Web application allows administrators to review and approve pending user registrations, assign desks to Raspberry Pi Pico clusters, manage desks and their beacon cluster configurations, and resolve technical issues reported by employees. For clearer data all views and management actions in the application are filtered strictly to the logged-in administrator's assigned department(s), as administrators can be assigned to one or multiple ones.
+The web application is implemented in JavaScript and JSX using React, \texttt{react-router-dom} for client-side routing, Vite for development and bundling, and ESLint for linting. Standard CSS files are used for styling instead of an external UI library, backend requests use the browser's built-in \texttt{fetch} API, and React hooks (\texttt{useState}, \texttt{useEffect}, and \texttt{useContext}) manage state, data loading, and shared login state.
 
-\subsection{System Architecture}
+\subsection{Entry Point, Routing, and File Layout}
 
-To keep code base organised and easy to maintain, the web application was structured into four primary layers:
+The application starts in \texttt{src/main.jsx}, which renders \texttt{App.jsx} inside \texttt{AuthProvider} so the login state is available across the whole app.
 
+\texttt{App.jsx} checks the active token from \texttt{AuthContext} to control what the user can see. If no token is stored, every URL shows only the login screen. Once the administrator logs in, \texttt{App.jsx} displays a sidebar with links to all six admin pages and a logout button, while React Router loads the matching page in the main content area. Any unknown URL automatically redirects back to the dashboard.
+
+The rest of the source code inside \texttt{src/} is split into two main folders:
 \begin{itemize}
-    \item Navigation and Routing: manages navigation between views and separates the unauthenticated login flow from the protected admin screens.
-    \item Presentation: consists of modular screen components and their corresponding stylesheets, renders each view and handles user interactions.
-    \item State: uses a shared Authentication Context to hold and expose the active session token across the components, ensuring that all screens consistently reflect the currently authenticated administrator.
-    \item Service and Access-Scoping: manages all API requests to the backend and attaches the administrator's authorization token automatically. Also identifies which department(s) belong to the logged-in admin from the token so all screens filter data consistently.
+    \item \texttt{screens}: contains the seven pages of the application (\texttt{AdminLogin}, \texttt{AdminScreen}, \texttt{AdminAllDesks}, \texttt{AdminNewUsers}, \texttt{AdminReported}, \texttt{AdminPicoSetup}, and \texttt{AdminProfile}), each with its own CSS file. Smaller page-specific components, such as \texttt{EditDeskModal} and \texttt{RequestCard}, are kept inside the same file as their parent screen.
+    \item \texttt{services}: holds the shared logic in \texttt{AuthContext.jsx}, \texttt{api.js}, and \texttt{adminDepRights.js}.
 \end{itemize}
 
-\subsection{User Flows}
 
-When opening the web application for the first time, the administrator is presented with a login screen where they enter their email address and password. Data is then sent to the backend via a POST request for validation. If valid, backend returns a JSON Web Token (JWT), which the application stores in local storage and uses both to authenticate subsequent API requests and to identify which department(s) admin is authorized to manage.
+\subsection{Authentication and API Requests}
 
-Once authenticated, administrators handle three core operational workflows that connect directly with the mobile application and database:
+\texttt{AuthContext.jsx} manages the administrator's JWT in \texttt{localStorage}. During login, \texttt{AdminLogin.jsx} is the only screen that calls \texttt{fetch} directly (\texttt{POST /api/login}) and saves the returned token through the context.
 
-\begin{itemize}
-    \item User Registration Approval: new accounts registered through the mobile application enter a pending state and appear in the administrator's request queue. Admin can either reject a request or approve it by assigning a role. Approving an employee requires assigning an available desk within one of the administrator's own departments. Approving a cleaner requires assigning one or more of the administrator's departments. Approving a new administrator allows selecting one or multiple currently unassigned departments, supporting the system's functionality for multi-department administration.
-    \item Desk and Cluster Management: administrators can inspect desks belonging to their department(s) and update their configuration, including reassigning a desk, setting its cluster (\textit{minor}) identifier, and assigning or unassigning employees. Employees that are already assigned to desks in other departments are excluded from the assignment options.
-    \item Issue Resolution: technical problems submitted by employees through the mobile application are stored as tickets in the backend and displayed in the web application for the relevant department's admin. After reviewing the desk, cluster, and reporter details, the administrator can mark an issue as resolved, which sends a DELETE request to remove the ticket from the active queue.
-\end{itemize}
+All other backend requests are grouped as asynchronous functions in \texttt{services/api.js} using a shared \texttt{BASE\_URL} (\texttt{http://localhost:8080}), covering desks, Pico clusters, bulk lifting, departments, users, and reports. A shared \texttt{getAuthHeaders} helper attaches the stored token as a \texttt{Bearer} header to outgoing requests.
 
-\subsection{Screen Types}
+\subsection{Department Filtering}
 
-The web application is organized around six main administrative views:
+Because department permissions are not stored in the JWT, \texttt{services/adminDepRights.js} determines access in the browser:
+\begin{enumerate}
+    \item \texttt{getTokenIdentifiers} decodes the JWT payload and extracts user claims (including email and ID).
+    \item \texttt{getCurrentAdmin} matches those claims against the backend user list to find the logged-in admin.
+    \item \texttt{getAdminDepartments} filters departments by matching \texttt{adminId} or \texttt{admin.email} and sorts them by \texttt{major}.
+\end{enumerate}
 
-\begin{itemize}
-    \item Admin Dashboard: entry point after login. It displays overall information about the department(s) currently managed by the administrator: conditional banner alerting when new user registrations await approval, summary cards displaying scoped counts of total desks and active reported issues, quick navigation shortcuts to desk and user management, and a control for lifting desks.
-    \item Pico Setup: provides an interface for configuring beacon and cluster mappings (\textit{major} and \textit{minor} identifiers) for Raspberry Pi Pico hardware within the administrator's assigned department(s).
-    \item Manage Desks: displays a grid of all desks assigned to the admin's department(s), showing each desk's external identifier, department, cluster, and currently assigned user. Selecting a desk opens an edit modal for updating its department, cluster number, and user assignment.
-    \item Manage Users: displays pending registration requests as individual cards where the administrator can select a role (\textit{Employee}, \textit{Cleaner}, or \textit{Admin}) assign an available desk or department for that role, and either accept or reject the request.
-    \item Reported Issues: lists active issue tickets filtered to desks within the administrator's department(s). Each card displays detailed desk data, reporting employee's details, submission timestamp, issue title and description, allowing admin to mark the issue resolved.
-    \item Admin Profile: displays the logged-in administrator's account information, including their name, email address, role, and the list of departments they are assigned to manage.
-\end{itemize}
+When a screen opens, it loads its required endpoints in parallel with \texttt{Promise.all} and stores the IDs from \texttt{getAdminDepartments} in a \texttt{Set}. This filters dashboard counts, desks, reports, Pico options, and assignment dropdowns to the admin's assigned department(s).
+
+\subsection{Local Setup}
+
+To run the web application locally, the backend API and PostgreSQL database must be started first via Docker Desktop with \texttt{docker compose up -d}, which exposes the API on \texttt{http://localhost:8080}. Inside the \texttt{SmartRiseWeb} directory, dependencies are installed with \texttt{npm install} and the development server is started using \texttt{npm run dev}. Vite serves the frontend locally at \texttt{http://localhost:5173} and refreshes the page automatically when files are saved.
+
 
 %Backend
 \section{Backend API}
