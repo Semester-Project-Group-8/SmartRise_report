@@ -1,12 +1,25 @@
-\chapter{Methodology} 
-Describes the approach and techniques employed to address the problem. This could include research methods, tools, technologies, and frameworks used during the project and the 3\textsuperscript{rd} semester courses. You build the project based on the experience and knowledge accumulated during the previous semesters---don't forget that. 
-\begin{figure}[h] 
-    \centering 
-    \includegraphics[width=0.5\textwidth]{media/image5.png} 
-    \caption{An example figure} 
-    \label{fig:example} 
-\end{figure} 
+\chapter{Methodology}
 
-\section{[Sub-section]} Lorem ipsum 
+This chapter covers the team’s approach to collaborative work, research, development process, tools, technology selection and how knowledge from the third and previous semesters was applied.
 
-\subsection{[Sub-sub-section]} Lorem ipsum
+\section{Development process and collaboration}
+
+The project was split into two main parts. The first part was focused on research, problem analysis and testing of the WIFI2BLE external API. During the second part, the project’s code and report were developed and finalized. The team followed an iterative agile approach throughout the whole development. An example of this iterative approach is the BLE beacon. It went through two iterations. First, the beacon was hardcoded. During the later parts of the development it was reworked to be dynamically set up through Wi-Fi setup mode.
+
+The team split into three pairs and worked separately on backend, frontend and database with hardware. Jira was used to track tasks and to conduct one week long sprints. Story points were a method used to track task size and complexity, so that each team member would receive similar workload. Sprint planning, where the team decided on the upcoming sprint’s focus and assigned tasks, was held on Wednesdays every week. The sprint continued with one stand-up meeting usually on Monday and a deadline for tasks on Tuesday.
+
+Git was used for version control. Each task had its dedicated Git branch and after completion the owner of this branch created a pull request. A rule that was set up in GitHub as part of the definition of done required at least two other team members to review a branch before it could be merged into \texttt{main}. GitHub releases were also used to document different milestones for each project.
+
+\section{Research and engineering methods}
+
+The project began with research of the articles about the problem of prolonged sitting. The team analyzed core problems and possible solutions. WIFI2BLE external API documentation was also an important part of initial research about the topic. The team experimented with the provided endpoints and noted important design details in order to make future development more efficient. A BLE beacon and scanner proof of concept (POC) proved the feasibility of the entire project on Android. This POC was particularly necessary as it uncovered a problem with iOS and the project had to continue with an Android build.
+
+Using the initial research, the team wrote a project proposal that went through peer review, and the project was created based on this proposal. To avoid misunderstandings between the pairs of developers, the team outlined functional and non-functional requirements together with diagrams including ER diagrams and high-level UML class diagrams early in the development phase. The database followed a ``database-first'' approach and was created through initializing script inside of Docker rather than through EF migrations to allow for greater modularity and speed up the many changes as the project grew bigger. The development build of the mobile app was often tested on a real Android phone with the BLE beacon running on Pico W to catch and address any issues early in the development process.
+
+\section{Tools and technology selection}
+
+Tools and technologies used for this project were chosen based on their fit to the project, however, the team's familiarity and experience played an important role in the decision making. C\# and .NET 9 were used for their relative ease of implementation and great support for RESTful APIs. PostgreSQL was picked due to the strong relational nature of the project’s data and because it seamlessly works with .NET. C++ and Raspberry Pi Pico W were crucial for implementing the beacon as it was necessary to have a separate hardware microcontroller with Wi-Fi and BLE transmitter. Kotlin was used for Android specific code necessary in the BLE scanner. React and Vite for web app and React Native for mobile app were used because of their easier learning curves and strong documentation. Gradle, Expo and Android SDK were used for building and managing the mobile application. Both web app and mobile app used Node.js to run the development and build tools and npm for managing packages. Docker ensured same behaviour for everyone and LaTeX enabled professional report writing and version control through Git.
+
+\section{Application of course knowledge}
+
+Operating and Distributed Systems helped the team to understand distributed architecture (mobile, web, Pico W, backend, external API) and Docker containerization and orchestration. Programming for Hardware Constrained Environments was essential for the work around the Raspberry Pi Pico W and its Wi-Fi and Bluetooth modules. Data Management taught the team how to design custom database schema and not rely fully on EF migrations. Concepts from Web Development were used mainly in the separation of the backend and frontend and RESTful API design. From previous semesters the team built on the knowledge of the object oriented approach, C\# and .NET from Object Oriented Programming and Agile Scrum from Software Engineering.
