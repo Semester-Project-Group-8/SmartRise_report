@@ -1,7 +1,7 @@
 \chapter{Implementation} 
 
 This chapter describes the implementation of the SmartRise system, covering its main components and how they work together. It includes the Raspberry Pi Pico W installed for each cluster of desks, the C\# ASP.NET backend and database, the React web application used by administrators, and the React Native mobile application developed for employees and cleaning staff.
-
+%Beacon
 \section{Beacon} The Raspberry Pi Pico W Beacon, while simple, it is fundamental to the SmartRise project. Throughout development, the beacon evolved to meet the requirements of the project, expanding its functionality. At its core, the Pico uses C++ for the implementation, together with the Raspberry Pi Pico SDK, giving access to libraries that allow for programming the general parts of the beacon.
 \subsection{Initial Beacon Implementation} The first version of the beacon was limited in functionality and was only able to broadcast a hard coded Bluetooth signal, using BTstack and the CYW43 driver. This initial version was able to constantly transmit a simple Bluetooth Low Energy signal that consisted only of a hard coded beacon name, initially "SmartRise\_1\_1". This was achieved by simply initializing the Bluetooth/Wireless chip on the Pico and broadcasting indefinitely.\par
 This version quickly proved inefficient and it was not scalable, as each new desk cluster required manual rewriting of the code. This version was also not user friendly as it gave no user feedback about the name or even if it was broadcasting at all.
@@ -9,39 +9,8 @@ This version quickly proved inefficient and it was not scalable, as each new des
 In setup mode, the Pico runs a small HTTP server and connects to a preconfigured admin Wi-Fi network, using the lwIP library. In this mode, the Pico will listen to incoming POST requests from the admin website. The OLED screen will display an appropriate message saying it is in setup mode, along with the current local IPv4 address of the Pico. The website will then send a POST request to that address containing the major and minor that the Pico will use to create the broadcast package. When receiving the request, the numbers are extracted from the body, and are saved into the flash storage in order to keep data between runs.\par
 In beacon mode, the BLE advertising packet has been reworked in a way, where the broadcasted name is dynamically created based on the stored major/minor. Before starting the broadcast, the Pico extracts the numbers from its flash memory and assembles a dynamic package that it will broadcast. After starting the broadcast, the OLED screen will display the current mode and the name of the current broadcast.\par
 The error handling of the beacon was also improved. In this version the user is notified on the OLED display if an error occurred and in the case of a Wi-Fi failure, it switches back to broadcast mode using a predetermined default major/minor set. Alongside this, the administrators can change between modes by pressing a button on the Pico, increasing usability.
-\section{Database} The implementation followed a database-first approach from the beginning. As PostgreSQL is a good choice for the C\# .NET Backend, Entity Framework Core is used to communicate between the database and the Backend. The database-first approach entailed, that instead of having EF Core generate the database by itself, an initializing SQL script being run by the Docker container. It will start up the database and create the tables, attributes and relationships without Entity Framework at first. This approach allowed for greater modularity over letting EF Core generate the database based on models.\par
-The initializing SQL script contains all the information to create an empty database with six tables. It also sets primary and foreign keys for each table, and forces automatic generating of Universally Unique Identifiers inside the database. Furthermore the SQL script contains different constraints for attributes, like name sizes, email format constraints or making attributes non-nullable. The email format constraint is achieved by a PostgreSQL specific feature, a custom domain~\ref{lst:emaildmn}. While simple, and only checking the format of an email address, it is sufficient for handling from the database side. These constraints ensure data validity on the database level.\par
-\begin{lstlisting}[language={[Sharp]C}, caption={Custom email domain},label={lst:emaildmn}]
-CREATE DOMAIN email_t AS VARCHAR(100) 
-CHECK(VALUE ~ '^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$');
-\end{lstlisting}
-Since the database schema was created independently using SQL script instead of auto-generating it meant that it required manual mapping from the C\# entities to the Postgres structure. For this the AppDbContext~\ref{lst:appdb} custom EF Core database context is used, that manages database access and defines C\# entities, properties and relationship, mapping them to the corresponding PostgreSQL database tables. While necessitating manual mapping, this approach allows for greater modularity on the backend part, allowing effective mapping of relationships and constraints.\par
-\begin{lstlisting}[language={[Sharp]C}, caption={Mapping of Desk C\# model to PostgreSQL table},label={lst:appdb}]
-modelBuilder.Entity<Desk>(entity =>
-{
-    entity.ToTable("desk");
-    entity.Property(e => e.Minor).HasColumnName("minor");
-    entity.Property(e => e.ExternalDeskId).HasColumnName("external_desk_id");
-    entity.Property(e => e.Id).HasColumnName("id")
-                            .HasDefaultValueSql("gen_random_uuid()");
-    entity.Property(e => e.PreferredHeight).HasColumnName("preferred_height");
-    entity.Property(e => e.SecondHeight).HasColumnName("secondary_height");
-    entity.Property(e => e.CompanyHeight).HasColumnName("company_height");
-    entity.Property(e => e.LastBeaconSeenAt)
-          .HasColumnName("last_beacon_seen_at")
-          .HasColumnType("timestamp with time zone");
-    entity.Property(e => e.EmployeeId).HasColumnName("employee_id");
-    entity.Property(e => e.DepartmentId).HasColumnName("department_id");
-
-    entity.HasOne(e => e.Employee)
-          .WithOne(e => e.Desk)
-          .HasForeignKey<Desk>(e => e.EmployeeId);
-});
-\end{lstlisting}
-Having the database managed by an SQL initialization script that is run every time it is created, eliminated the need for most database migrations during the development phase, this being another benefit of the database-first approach. This allowed for quick changes of the implementation without time consuming migrations.\par
-While going through some changes, notably the reworking of the Admin table or adding and removing attributes, the database did not go through major implementation versions. The database-first approach used in development allowed for it's creation, without the need for major refactoring.
-
-\section{Mobile app } 
+%Frontend app
+\section{Mobile Application} 
 \subsection{Libraries} 
 The mobile application was developed using the React Native framework, which was chosen for its compatibility with both  Android and  iOS. Initially, the application was intended to support both platforms. However, during development, the team encountered difficulties with the iOS platform. To avoid rewriting the existing code, the decision was made to continue development exclusively for Android. The code was written in TypeScript.  
 
@@ -73,13 +42,93 @@ At the beginning of development, the application was tested using Expo Go, which
 
 However, once the project's own module for Bluetooth beacon scanning was added, the application could no longer rely on Expo Go, and the team switched to a development build. This is a version of the application that contains the project's own native code and is installed on the phone as a separate application.
 To install it, USB debugging was enabled on the Android phone, which was then connected to the computer with a cable. The terminal command npx expo run:android, built the application and installed it on the phone. After that, a new build was only needed when the native code or the app configuration changed. Changes to the TypeScript code were still loaded directly from the development server.
+
+\subsection{BLE scanner}
+The native BLE scanner Module is initialised~\ref{fig:scanner_sequence} once the application is started and the user is logged in. The Android foreground service is started using the \texttt{startForegroundService()} method. The service then displays a persistent notification, informing the user that the scanning is active. All the Android-specific code was written in Kotlin, as it provides access to Android’s native APIs while remaining concise and readable. 
+In order for the application to be able to scan for the Bluetooth Low Energy(BLE), the user has to grant several permissions. The required permissions depend on the android versions. For Android 11 and earlier, these include \texttt{BLUETOOTH}, \texttt{BLUETOOTH\_ADMIN} and location permission (\texttt{ACCESS\_FINE\_LOCATION}) for BLE scanning. For Android 12 and later, \texttt{BLUETOOTH\_SCAN} and \texttt{BLUETOOTH\_CONNECT} are required.  Additionally, for Android 10 and 11 there are background location requirements if BLE scanning needs to continue in the background. On Android 13 or later, the \texttt{POST\_NOTIFICATIONS} permission is required to display notifications, including the persistent foreground service notification. 
+When a corresponding advertisement is detected for the first time, the \texttt{TrackedBeacon} object is created, containing the device name, Bluetooth address, RSSI and timing data. It is then added to the \texttt{TrackedBeacons} map, which contains all the currently tracked beacons. If the same address has already been detected and is present in the \texttt{TrackedBeacons} map, the object is simply updated with the latest last-seen time and RSSI. If the arrival is new, the service emits a \texttt{beaconEntered} event through the event bus. The native module receives it and forwards it to the JavaScript application, where the listener sends a request to the backend endpoint with state set to \texttt{entered}. However, the service checks for missing beacons every 5 seconds and if the address from the \texttt{TrackedBeacons} map is not being detected for at least 5 seconds, it is treated as missing and is transferred to the \texttt{pendingFinalExits} map.  If the beacon returns within an hour, it is then moved back to the \texttt{TrackedBeacons} with the updated last-seen time and RSSI and the \texttt{beaconEntered} event is not sent. In case the beacon does not return within an hour, the service emits the \texttt{beaconExited} event. It follows the same communication flow as the \texttt{beaconEntered} event, requesting the corresponding backend endpoint with state set to \texttt{exited}. 
+During the period when the beacon is actively tracked, a heartbeat is sent to the backend whenever a matching scan result is received and at least 30 seconds have elapsed since the previous heartbeat. The heartbeats follow the same communication flow: the event \texttt{beaconHeartbeat} is emitted by the service, forwarded to the application by the native module, handled by the application’s listener and then the request is sent to the backend heartbeat endpoint every 30 seconds with an empty JSON body. 
+\begin{figure}[H] 
+    \centering 
+    \includegraphics[width=\textwidth]{media/sequence_scanner_implementation.png} 
+    \caption{Sequence diagram describing the flow of the BLE scanner} 
+    \label{fig:scanner_sequence} 
+\end{figure} 
+%Frontend web
+\section{Web Application}
+
+The web application is implemented in JavaScript and JSX using React, \texttt{react-router-dom} for client-side routing, Vite for development and bundling, and ESLint for linting. Standard CSS files are used for styling instead of an external UI library, backend requests use the browser's built-in \texttt{fetch} API, and React hooks (\texttt{useState}, \texttt{useEffect}, and \texttt{useContext}) manage state, data loading, and shared login state.
+
+\subsection{Entry Point, Routing, and File Layout}
+
+The application starts in \texttt{src/main.jsx}, which renders \texttt{App.jsx} inside \texttt{AuthProvider} so the login state is available across the whole app.
+
+\texttt{App.jsx} checks the active token from \texttt{AuthContext} to control what the user can see. If no token is stored, every URL shows only the login screen. Once the administrator logs in, \texttt{App.jsx} displays a sidebar with links to all six admin pages and a logout button, while React Router loads the matching page in the main content area. Any unknown URL automatically redirects back to the dashboard.
+
+The rest of the source code inside \texttt{src/} is split into two main folders:
+\begin{itemize}
+    \item \texttt{screens}: contains the seven pages of the application (\texttt{AdminLogin}, \texttt{AdminScreen}, \texttt{AdminAllDesks}, \texttt{AdminNewUsers}, \texttt{AdminReported}, \texttt{AdminPicoSetup}, and \texttt{AdminProfile}), each with its own CSS file. Smaller page-specific components, such as \texttt{EditDeskModal} and \texttt{RequestCard}, are kept inside the same file as their parent screen.
+    \item \texttt{services}: holds the shared logic in \texttt{AuthContext.jsx}, \texttt{api.js}, and \texttt{adminDepRights.js}.
+\end{itemize}
+
+
+\subsection{Authentication and API Requests}
+
+\texttt{AuthContext.jsx} manages the administrator's JWT in \texttt{localStorage}. During login, \texttt{AdminLogin.jsx} is the only screen that calls \texttt{fetch} directly (\texttt{POST /api/login}) and saves the returned token through the context.
+
+All other backend requests are grouped as asynchronous functions in \texttt{services/api.js} using a shared \texttt{BASE\_URL} (\texttt{http://localhost:8080}), covering desks, Pico clusters, bulk lifting, departments, users, and reports. A shared \texttt{getAuthHeaders} helper attaches the stored token as a \texttt{Bearer} header to outgoing requests.
+
+\subsection{Department Filtering}
+
+Because department permissions are not stored in the JWT, \texttt{services/adminDepRights.js} determines access in the browser:
+\begin{enumerate}
+    \item \texttt{getTokenIdentifiers} decodes the JWT payload and extracts user claims (including email and ID).
+    \item \texttt{getCurrentAdmin} matches those claims against the backend user list to find the logged-in admin.
+    \item \texttt{getAdminDepartments} filters departments by matching \texttt{adminId} or \texttt{admin.email} and sorts them by \texttt{major}.
+\end{enumerate}
+
+When a screen opens, it loads its required endpoints in parallel with \texttt{Promise.all} and stores the IDs from \texttt{getAdminDepartments} in a \texttt{Set}. This filters dashboard counts, desks, reports, Pico options, and assignment dropdowns to the admin's assigned department(s).
+
+\subsection{Local Setup}
+
+To run the web application locally, the backend API and PostgreSQL database must be started first via Docker Desktop with \texttt{docker compose up -d}, which exposes the API on \texttt{http://localhost:8080}. Inside the \texttt{SmartRiseWeb} directory, dependencies are installed with \texttt{npm install} and the development server is started using \texttt{npm run dev}. Vite serves the frontend locally at \texttt{http://localhost:5173} and refreshes the page automatically when files are saved.
+
+
+%Backend
+\section{Backend API}
+
+This section covers the concrete backend implementation in .NET 9. The code is divided into six main directories: \texttt{Controllers}, \texttt{Services}, \texttt{Models}, \texttt{Workers}, \texttt{Clients} and \texttt{Database}. The application’s configuration and registration of its components take place in \texttt{Program.cs} using the built-in dependency injection container. Separate classes containing the business logic, including \texttt{DeskService}, \texttt{UserService} and \texttt{LoginService}, are registered as \texttt{Scoped}, which makes sure that a new instance is created for every incoming request. Furthermore, the container registers the database context \texttt{AppDbContext}, the HTTP client \texttt{DeskClient}, used for communication with the external WIFI2BLE API, and \texttt{DeskHeartbeatMonitor} as a hosted service. Additionally, \texttt{Program.cs} configures request authentication, as well as CORS to enable communication coming from the frontend running on a different port than the backend.
+
+The SmartRise backend uses several frameworks and libraries, including:
+
+\begin{itemize}
+	\item \textbf{ASP.NET Core} is the main framework that allows the backend to use controllers, dependency injection, \texttt{HttpClient} and \texttt{BackgroundService}.
+	\item \textbf{Microsoft.\allowbreak AspNetCore.\allowbreak Authentication.\allowbreak JwtBearer} and \textbf{System.\allowbreak IdentityModel.\allowbreak Tokens.\allowbreak Jwt} are used to verify and sign JWT tokens for protected endpoints.
+	\item \textbf{Npgsql.\allowbreak EntityFrameworkCore.\allowbreak PostgreSQL} connects Entity Framework Core with the PostgreSQL database and ensures access to the data through \texttt{AppDbContext}.
+\end{itemize}
+
+The main logic of desk movement is implemented in \texttt{DeskController} and \texttt{DeskService}. User endpoints are protected using the \texttt{[Authorize]} attribute and the JWT middleware checks the HTTP request header for a valid signed token. The token’s claims are then unpacked and the user’s identity is loaded from them. The controller handles two incoming beacon events (\texttt{"entered"} and \texttt{"exited"}), together with periodic heartbeats. It passes the validated data and the user’s email to \texttt{DeskService}. For detection events, \texttt{DeskService} chooses either \texttt{PreferredHeight} or \texttt{CompanyHeight}, moves the user’s desk using \texttt{DeskClient} and updates or clears \texttt{LastBeaconSeenAt}. For heartbeats, it only refreshes \texttt{LastBeaconSeenAt} to keep track of active presence. The controller also contains endpoints for direct desk height adjustment, height adjustment for all desks, assignment and unassignment of desks and setting up the beacon.
+
+The HTTP client \texttt{DeskClient} takes care of the communication with the external WIFI2BLE API. It loads the base URL (\texttt{Wifi2Ble:BaseUrl}) and the API key (\texttt{Wifi2Ble:ApiKey}) from the application’s configuration file. Using this client, the backend reads all connected desks and changes their position through a \texttt{PUT} request containing the desired position in millimetres. The sync endpoint loads external desk IDs from the WIFI2BLE API and stores new desks in PostgreSQL with default heights. The cleaner endpoints lift all desks in a specific department or cluster to a predefined height of 1320 mm. The automatic reset after one hour of inactivity is managed by the \texttt{DeskHeartbeatMonitor} class, which inherits from \texttt{BackgroundService}, runs continuously in the background and triggers a check every minute using \texttt{PeriodicTimer}. Because \texttt{DeskHeartbeatMonitor} runs in the background while \texttt{DeskService} and \texttt{AppDbContext} are scoped, it creates a new DI scope on every tick using \texttt{IServiceScopeFactory}. From this scope it retrieves \texttt{DeskService} and calls the \texttt{ResetDesksWithStaleHeartbeatsAsync} method to reset stale desks back to company height, as shown in Listing~\ref{lst:heartbeat-monitor}.
+\begin{lstlisting}[language={[Sharp]C}, float=htbp, caption={Background heartbeat check in \texttt{DeskHeartbeatMonitor}.}, label={lst:heartbeat-monitor}]
+protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+{
+    using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+    while (await timer.WaitForNextTickAsync(stoppingToken))
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var deskService = scope.ServiceProvider.GetRequiredService<DeskService>();
+        await deskService.ResetDesksWithStaleHeartbeatsAsync();
+    }
+}
+\end{lstlisting}
 \subsection{User handling}
 
-User handling in the backend is divided between the UserController, UserService, LoginController, LoginService and PasswordService. The controllers handle incoming HTTP requests from the applications, while the services contain the logic for working with users and authentication. The database operations are handled through the AppDbContext using Entity Framework Core.
+User handling in the backend is divided between the UserController, UserService, LoginController, LoginService and PasswordService separating business logic from request handling.
 
 \subsubsection{User Registration}
 
-When a new employee creates an account through the mobile application, the request is sent to the UserController. The controller checks whether the received data is valid then calls the CreateAsync() method in UserService. The service first checks whether an employee with the provided email address already exists. If the email is available, a new user is initialized.
+When a new user registers, UserController validates the request and calls UserService.Create() method in UserService, which cheks if the email address is available then creates a new user.
 
 \begin{lstlisting}[
 language={[Sharp]C},
@@ -90,21 +139,6 @@ Create(Employee employee)
 {       
       var existingEmployee = await _context.Employees
             .FirstOrDefaultAsync(e => e.Email == employee.Email);
-
-      if (existingEmployee != null)
-      {
-      existingEmployee.Name = string.IsNullOrWhiteSpace(employee.Name) ? existingEmployee.Name : employee.Name;
-      existingEmployee.DateOfBirth = employee.DateOfBirth != DateOnly.MinValue ? employee.DateOfBirth : existingEmployee.DateOfBirth;
-      if (string.IsNullOrWhiteSpace(existingEmployee.PasswordHash) && !string.IsNullOrEmpty(employee.PasswordHash))
-      {
-            employee.PasswordHash = _passwordService.HashPassword(employee, employee.PasswordHash);
-      }
-      existingEmployee.Role = string.IsNullOrWhiteSpace(employee.Role) ? existingEmployee.Role : employee.Role;
-      existingEmployee.AccountStatus = string.IsNullOrWhiteSpace(employee.AccountStatus) ? existingEmployee.AccountStatus : "active";
-
-      await _context.SaveChangesAsync();
-      return existingEmployee;
-      }
 
       if (employee.Id == Guid.Empty)
       {
@@ -129,25 +163,38 @@ Create(Employee employee)
 }
 \end{lstlisting}
 
-The Guid.NewGuid() method generates a globally unique identifier (GUID) if one has not already been provided. The account status and role are initialized to \texttt{pending} and \texttt{default}, when their values are empty.
+The account status and role are initialized to \texttt{pending} and \texttt{default}.
 
-The pending status is used to identify accounts that have not yet been approved by an administrator.
-
-Before the employee is saved, UserService calls PasswordService to hash the provided password. The employee is then added to the database context, and SaveChangesAsync() persists the changes.
+UserService hashes the password before saving it to the database.
 
 \subsubsection{Password Hashing}
 
 % Alex's password hashing
 
+PasswordService is called both during user registration and user authentication. Because of this, the encryption of passwords is an important task for the overall security of SmartRise. In the earliest versions passwords were stored as plain text in the database as a column for each user. This posed a great security risk, as in the case of a database leak, bad actors would have access to every accounts email and password. To alleviate this risk and increase overall security, password hashing was introduced, where passwords imputed as plain text are hashed into a row of characters and numbers.\par
+Using the "PasswordHasher<T>" class provided by ASP.NET Core, the password service has access to two important methods that are used in the two different flows that calls upon it. When a user is creating an account the password service has no hashed data stored. In this case it uses the "HashPassword" method, where the incoming string of text is hashed and saved into the database. After the hashing, the SmartRise system does not know the original password, only storing the hashed string, this making the user the only actor knowing the original password.\par
+When the user tries to log in after password creation, they again input their password into the user interface, but the system cannot determine the validity of the plain text password. For this verification the second method is used, "VerifyPassword", which will hash the incoming string and compare the result with the saved hash from registration. If the two hashes match, user is accepted, otherwise the system determines the password as incorrect, and the user is rejected.\par
+The hashing method of "PasswordHasher<T>" is using the Password-Based Key Derivation Function 2 (PBKDF2) which is cryprographic key derivation function that performs many iterations on purposed in order to make attacks such as brute-force attacks more expensive. The function has random salt which is in turn used to create the hashed password. This allows for two employees having the same password~\ref{tab:password_hashing}, yet having different hashed strings inside the database. PBKDF2 is also built into .NET and is a proven hashing algorithm that is fit for the user oriented SmartRise system.
+
+%AQAAAAIAAYagAAAAEPEXKLY0f0NER/D39q51vM/JU...
+%AQAAAAIAAYagAAAAEJKwPkdyiffexvTXscl9xgoY4...
+\begin{table}[H]
+    \centering
+    \begin{tabular}{|c|c|c|} \hline
+        & \textbf{Before Hashing} & \textbf{After Hashing} \\ \hline
+        User 1 & Password123 &  \texttt{AQAAAAIAAYagAAAAEPEXKLY0f0NER/D39q51vM/JU...}\\ \hline
+        User 2 & Password123 &  \texttt{AQAAAAIAAYagAAAAEJKwPkdyiffexvTXscl9xgoY4...}\\ \hline \end{tabular}
+    \caption{Hashing the same password with different random salts}
+    \label{tab:password_hashing}
+\end{table}
+
 \subsubsection{Login and Authentication}
 
-The login process is handled by the LoginController and LoginService. When a user enters their email address and password in the application, the LoginController receives the information as a JSON body through a POST request to the \texttt{/api/login} endpoint.
+The LoginController receives the credentials as a JSON body through a POST request to the \texttt{/api/login} endpoint.
 
-The controller first checks that the request contains valid data and that neither the email address nor the password is empty. The request is then passed to the LoginService, which searches for an employee with the provided email address in the database.
+The controller checks that the request contains valid data before passing it to the LoginService, which searches for an employee with the provided email address in the database.
 
-If no employee with that email address exists, or if the provided password does not match the stored password, the login is rejected. 
-
-If an employee is found, PasswordService is used to verify the submitted password against the stored password hash. Listing~\ref{lst:loginverification}
+If an employee is found, PasswordService is used to verify the submitted password against the stored password hash. 
 
 \begin{lstlisting}[
 language={[Sharp]C},
@@ -172,25 +219,24 @@ Login(LoginRequest request)
 
 If the employee does not exist or the password verification fails, the service returns null. The controller then responds with HTTP 401 Unauthorized.
 
-If authentication succeeds, LoginService generates a JSON Web Token (JWT). JWT authentication allows the application to authenticate subsequent requests without repeatedly sending the user's credentials.
+If authentication succeeds, a JSON Web Token (JWT) is generated. It allows the application to authenticate requests without resending credentials.
 
 Token generation is implemented using the System.IdentityModel.Tokens.Jwt and Microsoft.IdentityModel.Tokens libraries.
 
-The generated token contains three claims: the user's email address, a unique token identifier, and the user's role. The subject claim identifies the user through their email address, while the Jti claim provides a unique identifier for the token. The role claim is used to determine access to different endpoint.
+The token contains 3 claims: Subject(user email), Jti(token ID) and Role(permission level).
 
 The token is signed using the HMAC-SHA256 algorithm and is configured to expire after two months.
 
-After generation, the token is serialized into a string and returned to the application through the LoginResponse model. The application can then include the token in the Authorization header of future requests to protected endpoints.
-
+The token is returned to the application which includes it in future request headers.
 \subsubsection{User Roles and Permissions}
 
-The system has three different user roles: employee, cleaner and administrator. Each role has different access to different parts of the application.
+The system has three different user roles: employee, cleaner and administrator. Each with different access.
 
-The role is stored in the employee table in the database. When a user logs in, the LoginService reads this value and provides the role for the JWT. The backend can then use the role information to control access to different endpoints.
+The role is is stored int the database and included int JWT for role verification.
 
-ASP.NET Core provides the Authorize attribute, which is used to require authentication for protected controllers.
+ASP.NET Core Authorize attribute is used to authenticate on protected endpoints.
 
-For operations that require administrator privileges, UserController performs an additional role verification.
+For operations that require administrator privileges, UserController performs a role verification.
 
 \begin{lstlisting}[
 language={[Sharp]C},
@@ -201,21 +247,20 @@ private bool IsAdmin() =>
     User.IsInRole("Admin");
 \end{lstlisting}
 
-The IsInRole() method checks the role information associated with the authenticated user.
 
-If a user without administrator privileges attempts to access a restricted operation, the controller returns HTTP 403 Forbidden.
+User without administrator privileges get HTTP 403 Forbidden response on these endpoints.
 
-This method is used for operations such as listing users, approving accounts, and deleting users, among others.
+This method is used for operations such as approving accounts, and deleting accounts, among others.
 
 \subsubsection{Account Approval and Management}
 
-When an employee registers, their account is saved with the pending status. An administrator can retrieve a list of these accounts through the approval-pending endpoint and decide whether to approve or reject them.
+Administrators can retrieve pending accounts using the pending-accounts endpoint.
 
-When approving an account, the administrator must select which role the user will have. For a normal employee, a desk must be assigned. For a cleaner, one or more departments must be selected. An administrator can also approve another administrator and assign departments to them.
+When approving an account, the administrator selects the user's role. For an employee, a desk must be assigned. For a cleaner, one or more departments must be selected.
 
-The UserService handles these different approval processes. It updates the user's account status to active and changes their role according to the selected option. For employees, the selected desk is connected to their account. Cleaners are instead connected to their assigned departments through the WorksIn table, allowing them to work in multiple departments without having an assigned desk.
+The UserService handles different approval processes. It updates the user's account status to active and changes their role based on the selected option. For employees, the desk is connected to their account. Cleaners are connected to their assigned departments through the WorksIn table.
 
-If an account is rejected, the UserService deletes the user from the database. Administrators can also delete existing users through the same service.
+If an account is rejected it gets permanently deleted. Administrators can also delete active users.
 
 \subsubsection{User Profiles and Presets}
 
@@ -231,3 +276,36 @@ Desk error reporting is handled by the ReportController and ReportService. When 
 
 \subsubsection{Report Management}
 The ReportService also provides functions for retrieving and managing reports. Administrators can retrieve a list of all reports. The service allows administrators to delete them if necessary. Users can retrieve their own reports and delete them if they wish.
+
+%Db
+\section{Database} The implementation followed a database-first approach from the beginning. As PostgreSQL is a good choice for the C\# .NET Backend, Entity Framework Core is used to communicate between the database and the Backend. The database-first approach entailed, that instead of having EF Core generate the database by itself, an initializing SQL script being run by the Docker container. It will start up the database and create the tables, attributes and relationships without Entity Framework at first. This approach allowed for greater modularity over letting EF Core generate the database based on models.\par
+The initializing SQL script contains all the information to create an empty database with six tables. It also sets primary and foreign keys for each table, and forces automatic generating of Universally Unique Identifiers inside the database. Furthermore the SQL script contains different constraints for attributes, like name sizes, email format constraints or making attributes non-nullable. The email format constraint is achieved by a PostgreSQL specific feature, a custom domain~\ref{lst:emaildmn}. While simple, and only checking the format of an email address, it is sufficient for handling from the database side. These constraints ensure data validity on the database level.\par
+\begin{lstlisting}[language={[Sharp]C}, caption={Custom email domain},label={lst:emaildmn},float=H]
+CREATE DOMAIN email_t AS VARCHAR(100) 
+CHECK(VALUE ~ '^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$');
+\end{lstlisting}
+Since the database schema was created independently using SQL script instead of auto-generating it meant that it required manual mapping from the C\# entities to the Postgres structure. For this the AppDbContext~\ref{lst:appdb} custom EF Core database context is used, that manages database access and defines C\# entities, properties and relationship, mapping them to the corresponding PostgreSQL database tables. While necessitating manual mapping, this approach allows for greater modularity on the backend part, allowing effective mapping of relationships and constraints.\par
+\begin{lstlisting}[language={[Sharp]C}, caption={Mapping of Desk C# model to PostgreSQL table},label={lst:appdb},float=H]
+modelBuilder.Entity<Desk>(entity =>
+{
+    entity.ToTable("desk");
+    entity.Property(e => e.Minor).HasColumnName("minor");
+    entity.Property(e => e.ExternalDeskId).HasColumnName("external_desk_id");
+    entity.Property(e => e.Id).HasColumnName("id")
+                            .HasDefaultValueSql("gen_random_uuid()");
+    entity.Property(e => e.PreferredHeight).HasColumnName("preferred_height");
+    entity.Property(e => e.SecondHeight).HasColumnName("secondary_height");
+    entity.Property(e => e.CompanyHeight).HasColumnName("company_height");
+    entity.Property(e => e.LastBeaconSeenAt)
+          .HasColumnName("last_beacon_seen_at")
+          .HasColumnType("timestamp with time zone");
+    entity.Property(e => e.EmployeeId).HasColumnName("employee_id");
+    entity.Property(e => e.DepartmentId).HasColumnName("department_id");
+
+    entity.HasOne(e => e.Employee)
+          .WithOne(e => e.Desk)
+          .HasForeignKey<Desk>(e => e.EmployeeId);
+});
+\end{lstlisting}
+Having the database managed by an SQL initialization script that is run every time it is created, eliminated the need for most database migrations during the development phase, this being another benefit of the database-first approach. This allowed for quick changes of the implementation without time consuming migrations.\par
+While going through some changes, notably the reworking of the Admin table or adding and removing attributes, the database did not go through major implementation versions. The database-first approach used in development allowed for it's creation, without the need for major refactoring.

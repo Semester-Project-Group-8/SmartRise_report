@@ -1,19 +1,34 @@
-\chapter{Design}
-
-\section{Backend design}
-
-This chapter covers the design of the project’s backend. The backend is designed as a \texttt{RESTful Web API} on the \texttt{.NET 9} platform. It acts as a central hub between the mobile application, web application, \texttt{WIFI2BLE API} and database. To ensure clear separation of concerns, the backend was split into distinct logical layers. The first layer consists of controllers, whose job is to receive \texttt{HTTP} requests from both the web and mobile applications. The second layer hosts business logic. Here, services were designed to provide the core functionalities needed for communication between other parts of the system. The third layer acts as an \texttt{HTTP} client, responsible for the communication with the \texttt{WIFI2BLE API}. The fourth layer serves as the data layer used for working with the project’s database.
-
-The backend is designed to communicate with two separate frontend applications. \texttt{RESTful} endpoints ensure data transfer between these applications and the backend using \texttt{JSON}. For readability and code maintainability, the endpoints are split into several domains based on their functionalities, including ``login'', ``desks'', ``users'', ``departments'' and ``reports''. The mobile application is mainly responsible for user login, sending out \texttt{BLE} beacon detection and personal height changes and thus uses the \texttt{login}, \texttt{desks} and \texttt{users} endpoints. The web application, on the other hand, is primarily for administrators. It allows for accepting new users, managing departments, assigning desks to users and solving report tickets.
-
-The \texttt{BLE} beacon broadcasts only two numerical identifiers called \texttt{Major} and \texttt{Minor}. The first one is used to represent the department \texttt{ID} and the latter is used to distinguish between clusters of desks in the department. The moment the mobile application receives or loses the \texttt{BLE} signal, it sends an \texttt{HTTP} request with ``entered'' or ``exited''. During the user’s stay in the signal range the mobile application is periodically sending out heartbeat signals. Once the backend receives the signal ``entered'' it finds the user’s desk by comparing the logged in e-mail address from the \texttt{JWT} token with database records. If successful, the user’s desk is moved to their preferred height. The ``exited'' signal finds the currently logged in user the same way and sets their desk to company height. To minimise errors the system is designed to have a one-hour safety window that starts counting down when the heartbeat signal stops, hinting at possible technical issues. If the signal is not recovered during the one-hour window, an automatic process starts and resets the desk back to company height.
-
-For security purposes, the backend is designed with stateless authentication with the use of signed \texttt{JWT} tokens that are valid for 60 days after first logging in. Tokens enable seamless automatic login and require one manual login every 60 days. User passwords are never stored as plain text as the system always runs them through the \texttt{PBKDF2} hashing algorithm and always compares hashes. Data is designed to be stored in a \texttt{PostgreSQL} relational database, which is accessed from the backend through \texttt{Entity Framework Core}. This design simplifies data manipulation and prevents SQL injection attacks. The data model connects administrators with departments, departments with physical desks and report tickets. Cleaners are in an \texttt{M:N} relationship with the departments for lifting whole desk clusters.
-
-The entire backend, as well as the database, is designed to run in \texttt{Docker} containers orchestrated with \texttt{Docker Compose}. This approach ensures the same development and test environment across all operating systems without the need to manually install and configure the database. Furthermore, containerisation simplifies future deployment of the whole project.
 \chapter{Design} 
 This chapter outlines the design of the main components of the SmartRise system. It describes their structure, functionality, interactions, providing an overview of how the system is intended to work. The SmartRise system was designed around several interconnected components, including a mobile application, a web application, a Bluetooth beacon, a backend and a database. Each of these components represent a different part of the whole system.
+%Beacon
+\section{Beacon}
 
+The SmartRise Pico W firmware was designed using a layered, event-driven architecture based on a Finite State Machine (FSM). The main goal was to create a flexible system that could identify desk clusters while allowing administrators to configure devices without modifying the firmware.
+
+\subsection{Architecture}
+The Raspberry Pi Pico W was selected because it supports both Bluetooth Low Energy (BLE) and Wi-Fi communication. BLE is used to broadcast identification data to nearby smartphones, while Wi-Fi allows administrators to configure the device through a website.
+
+The firmware separates hardware management, communication, and application logic into different components~\ref{fig:pico_uml}. The \texttt{Beacon} class manages BLE advertising, while \texttt{HttpServer} handles configuration requests. Hardware-related operations are handled by \texttt{I2cBus}, \texttt{Ssd1306}, and \texttt{ConfigStorage}. The \texttt{SmartRise} class coordinates these components and manages the operating modes. This separation makes the firmware easier to maintain and allows individual components to be modified without significantly affecting the others.
+\begin{figure}[H] 
+    \centering 
+    \includegraphics[width=\textwidth]{media/PicoUML.png} 
+    \caption{UML class diagram of the SmartRise Pico W firmware architecture} 
+    \label{fig:pico_uml} 
+\end{figure} 
+
+
+\subsection{Design Decisions}
+One of the main design decisions was to use an FSM with two operating modes: \texttt{BEACON} and \texttt{SETUP}. In beacon mode, the Pico W broadcasts its major and minor values through BLE. These values identify a desk cluster, which can contain multiple desks.
+In setup mode~\ref{fig:setup_sequence}, BLE advertising is stopped, and the device connects to Wi-Fi. This allows administrators to configure the major and minor values through an HTTP call instead of having them hard-coded into the firmware. The values are stored in flash memory so they remain available after restarting the device.
+Separating the modes also reduces the complexity of managing BLE and Wi-Fi simultaneously. However, the beacon cannot be detected during configuration. This was considered acceptable because configuration in most cases is only required once on first use or occasionally on office reorganization.
+Using one Pico W for multiple desks also reduces hardware requirements and simplifies deployment. The disadvantage is that BLE detection only identifies the nearby desk cluster, not the exact desk thus delegating more work for the backend.
+\begin{figure}[H] 
+    \centering 
+    \includegraphics[width=\textwidth]{media/SetUpSequence.png} 
+    \caption{Configuration process of the SmartRise Pico W firmware} 
+    \label{fig:setup_sequence} 
+\end{figure} 
+%Frontend App
 \section{Mobile Application}
 
 The mobile application was developed for the users and the cleaning staff as a client of the backend REST API. Besides the authentication token, the logged-in user's information and their sit and stand height preferences, the application does not store any data locally. The mobile application allows employees to log in, view and adjust their assigned desk and report any issues. Cleaning staff can use the application to raise all desks within their assigned department to their maximum height for easier access while cleaning underneath them. 
@@ -40,12 +55,76 @@ Cleaning staff is presented with a home screen where they can select from a list
 
 \subsection{BLE scanner}
 
-An essential part of the SmartRise mobile application is Bluetooth Low Energy scanner. The Bluetooth Low Energy technology was chosen due to its wireless communication capabilities, low energy consumption and support for background scanning. To ensure that detection remains active even when the application is not in the foreground, the BLE scanner functionality is designed to work in the background. For this Android foreground service is used, which allows the scanning to continue, while the user is not actively using the application. A persistent notification is displayed, to inform that the background scanning is active. The scanning process involves several components: mobile application, Raspberry Pi Pico W (hereafter referred to as Pico W), backend, database and a desk. The Pico W functions as a BLE beacon, periodically broadcasting Bluetooth Low Energy advertisements containing data. In SmartRise, one Pico W is used for a cluster of desks and the signals it broadcasts contains Major and Minor, where Major is a department number and Minor is a cluster number. They are necessary for the scanner to identify the relevant beacon during scanning and are assigned to the user together with the desk by the administrator. After the user logs into the mobile application, the scanner retrieves the user’s assigned Major and Minor and searches for a matching BLE beacon. When a matching advertisement is detected, the scanner notifies the application through event-driven communication, which then calls the corresponding API endpoint in the backend. Afterwards, the backend verifies the event, uses the signed-in user’s identity to find the assigned desk, retrieves the user’s preferred position (sitting or standing) and preferred height from the database and then sends a command to the desk controller to physically adjust the desk.  In case the user does not have an assigned desk, the backend reports the request as failed and no desk is moved. Additionally, a heartbeat system was designed to ensure that connection between the mobile application and the backend is not lost. The mobile application sends a heartbeat every 30 seconds and if the backend does not receive one for an hour, the connection is considered stale and the desk goes to the company’s preset height. Meanwhile, the scanner continues to scan and pick up the same advertisement, however if the advertisement is no longer detected for at least 5 seconds, it is treated as missing, meaning the user might have left the workspace. If it remains missing for an hour, the scanner notifies the application that the user has left the workspace, which forwards it to the backend. The desk height is then set to the company’s preset height. However, if a signal is picked up again from the same Pico W within an hour, it is moved back to the tracked beacons and nothing happens.
+An essential part of the SmartRise mobile application is Bluetooth Low Energy scanner. The Bluetooth Low Energy technology was chosen due to its wireless communication capabilities, low energy consumption and support for background scanning. To ensure that detection remains active even when the application is not in the foreground, the BLE scanner functionality is designed to work in the background. For this Android foreground service is used, which allows the scanning to continue, while the user is not actively using the application. A persistent notification is displayed, to inform that the background scanning is active. The scanning process involves several components~\ref{fig:scanner_design}: mobile application, Raspberry Pi Pico W (hereafter referred to as Pico W), backend, database and a desk. The Pico W functions as a BLE beacon, periodically broadcasting Bluetooth Low Energy advertisements containing data. In SmartRise, one Pico W is used for a cluster of desks and the signals it broadcasts contains Major and Minor, where Major is a department number and Minor is a cluster number. They are necessary for the scanner to identify the relevant beacon during scanning and are assigned to the user together with the desk by the administrator. After the user logs into the mobile application, the scanner retrieves the user’s assigned Major and Minor and searches for a matching BLE beacon. When a matching advertisement is detected, the scanner notifies the application through event-driven communication, which then calls the corresponding API endpoint in the backend. Afterwards, the backend verifies the event, uses the signed-in user’s identity to find the assigned desk, retrieves the user’s preferred position (sitting or standing) and preferred height from the database and then sends a command to the desk controller to physically adjust the desk.  In case the user does not have an assigned desk, the backend reports the request as failed and no desk is moved. Additionally, a heartbeat system was designed to ensure that connection between the mobile application and the backend is not lost. The mobile application sends a heartbeat every 30 seconds and if the backend does not receive one for an hour, the connection is considered stale and the desk goes to the company’s preset height. Meanwhile, the scanner continues to scan and pick up the same advertisement, however if the advertisement is no longer detected for at least 5 seconds, it is treated as missing, meaning the user might have left the workspace. If it remains missing for an hour, the scanner notifies the application that the user has left the workspace, which forwards it to the backend. The desk height is then set to the company’s preset height. However, if a signal is picked up again from the same Pico W within an hour, it is moved back to the tracked beacons and nothing happens.
+
+\begin{figure}[H] 
+    \centering 
+    \includegraphics[width=\textwidth]{media/scanner_design_diagram.png} 
+    \caption{Configuration process of the SmartRise Pico W firmware} 
+    \label{fig:scanner_design} 
+\end{figure} 
+%Frontend Webapp
+\section{Web Application}
+
+The web application is the administrative interface for SmartRise, allowing admins to manage desks, user accounts, Raspberry Pi Pico clusters, and reported issues from a browser. Built as a single-page application with React, JavaScript, CSS, and Vite, it communicates with the backend via a REST API and stores only the authentication token locally. Because an admin can manage one or more departments, all views and actions are filtered to their assigned department(s).
 
 
+\subsection{Architecture and Technology}
 
+The web application follows a client server architecture. The browser renders the interface and handles navigation, while the backend REST API manages all data through HTTP requests.
 
+The main technologies were chosen to fit administrative work:
 
+\begin{itemize}
+    \item React and React Router: Administrators mostly work with lists, forms, and approval queues on desktop screens. Running the tool in a browser removes the need for installation, React lets the interface be split into reusable pieces like cards and edit modals, and React Router switches pages without reloading the browser.
+    \item Vite: Chosen for its simple setup and fast browser updates during development.
+    \item Token-Based Authentication: After login, the backend returns a JSON Web Token (JWT) that is saved in local storage and attached to outgoing API requests, allowing the backend to verify each request without keeping server side sessions.
+\end{itemize}
+
+For modularity, the frontend follows a layered structure separating routing, screen components and CSS stylesheets, a shared authentication context and a service layer for API calls and department access checks.
+
+\subsection{Main Workflows}
+
+When not logged in, the administrator is shown a login page and submits their email and password to the backend via a POST request. After verifying the validity of the data, the backend returns a JWT, which is saved in local storage and attached to subsequent API requests. The web application reads the admin's identity from it and matches it against the department list fetched from the backend to determine which department(s) they can manage.
+
+After logging in, administrators handle three main workflows:
+
+\begin{itemize}
+    \item User Registration Approval: Pending accounts from the mobile app can be rejected or approved with a role: employees receive an available desk in the admin's department(s), cleaners receive one or more of those departments, and new admins receive one or more unassigned departments.
+    \item Desk Management: Admins can edit desks in their department(s), changing the department, cluster (minor) number, or assigned employee, while hiding users already assigned to other departments.
+    \item Report Handling: Issues reported through the mobile app appear for that desk's department admin, who can review the details and mark them resolved via a DELETE request.
+\end{itemize}
+
+\subsection{Overview of Pages}
+
+The web application is divided into six main views:
+
+\begin{itemize}
+    \item Admin Dashboard: Landing page showing assigned department(s), pending user alerts, desk and report counts, quick links, and a desk-lifting button.
+    \item Pico Setup: Manages desk clusters and assigns desks to Raspberry Pi Pico units.
+    \item Manage Desks: Grid showing each desk's external ID, department, assigned user, with a pop-up window for editing those details.
+    \item Manage Users: Pending registration cards for choosing a role, assigning a desk or department(s), and accepting or rejecting requests.
+    \item Reported Issues: Lists active reports with desk, reporter, timestamp, and issue details, plus a button to resolve them.
+    \item Profile Settings: Shows the admin's name, email, role, and managed department(s).
+\end{itemize}
+
+%Backend
+\section{Backend API}
+
+The backend is designed as a RESTful Web API on the .NET 9 platform. It acts as a central hub between the mobile application, web application, WIFI2BLE API and database. To ensure clear separation of concerns, the backend was split into distinct logical layers. The first layer consists of controllers, whose job is to receive HTTP requests from both the web and mobile applications. The second layer hosts business logic. Here, services were designed to provide the core functionalities needed for communication between other parts of the system. The third layer acts as an HTTP client, responsible for the communication with the WIFI2BLE API. The fourth layer serves as the data layer used for working with the project’s database.
+
+The backend is designed~\ref{fig:backend_architecture} to communicate with two separate frontend applications. RESTful endpoints ensure data transfer between these applications and the backend using JSON. For readability and code maintainability, the endpoints are split into several domains based on their functionalities, including \texttt{login}, \texttt{desks}, \texttt{users}, \texttt{departments} and \texttt{reports}. The mobile application is mainly responsible for user login, sending out BLE beacon detection and personal height changes and thus uses the \texttt{login}, \texttt{desks} and \texttt{users} endpoints. The web application, on the other hand, is primarily for administrators. It allows for accepting new users, managing departments, assigning desks to users and solving report tickets.
+\begin{figure}[H] 
+    \centering 
+    \includegraphics[width=\textwidth]{media/backend_design_component_diagram.png} 
+    \caption{Backend architecture diagram of the SmartRise system} 
+    \label{fig:backend_architecture} 
+\end{figure} 
+The BLE beacon broadcasts only two numerical identifiers called \texttt{Major} and \texttt{Minor}. The first one is used to represent the department ID and the latter is used to distinguish between clusters of desks in the department. The moment the mobile application receives or loses the BLE signal, it sends an HTTP request with ``entered'' or ``exited''. During the user’s stay in the signal range the mobile application periodically sends out heartbeat signals. To minimise errors, the system is designed to have a one-hour safety window that starts counting down when the heartbeat signal stops, hinting at possible technical issues. If the signal is not recovered during the one-hour window, an automatic process starts and resets the desk back to company height.
+
+For security purposes, the backend is designed with stateless authentication with the use of signed JWT tokens that are valid for 60 days after first logging in. Data is designed to be stored in a PostgreSQL relational database, which is accessed from the backend through Entity Framework Core. This design simplifies data manipulation and prevents SQL injection attacks. The entire backend, as well as the database, is designed to run in Docker containers orchestrated with Docker Compose.
+
+%Database
 \section{Database} The database is responsible for storing all data in SmartRise, including information related to users, desks or tickets. It uses PostgreSQL version 16 as the database management system.\par
 The architecture is based on PostgreSQL, as it is a good fit for SmartRise. Postgres is a relational database management system that is scalable and works well with .NET C\# applications. It is also compatible with Entity Framework Core, which is responsible for the object-relational mapping between the backend and the database.\par
 The database consists of six tables, each responsible for different entities. The Employee table stores information, credentials and roles for each user, regardless of their specific position. The Admin table merely stores references to the list of employees who have administrator privileges. The third table, Department, is responsible for storing information and operating hours. Each department contains desks, which are stored in the fourth table. The table stores information about the user's preferred settings and assignment. Attributes from departments and desks called major and minor help identify a desks cluster, which is used for identifying their respective beacons. The fifth table, called Tickets, stores information regarding any technical issues related to a user's desk. The final table stores information regarding cleaning hours that are associated with the cleaner role's "Works In" relationship.\par
@@ -56,4 +135,3 @@ The database represents all relationships between entities as well. Each adminis
     \caption{Entity Relationship Diagram of the SmartRise database}
     \label{fig:database_erd}
 \end{figure}
-\subsection{} 
