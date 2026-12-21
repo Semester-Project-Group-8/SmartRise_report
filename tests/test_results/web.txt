@@ -1,0 +1,38 @@
+﻿
+> smartriseweb@0.0.0 test
+> vitest run --reporter=verbose --no-color
+
+
+ RUN  v5.1.2 C:/SDU/SmartRise/SmartRiseWeb
+
+ ✓ tests/services/api.test.js > getDesks > returns the list of desks 4ms
+ ✓ tests/services/api.test.js > getDesks > returns an empty list when the server fails 1ms
+ ✓ tests/services/api.test.js > getDesks > sends the token when the user is logged in 1ms
+ ✓ tests/services/api.test.js > getDesks > does not send a token when the user is not logged in 1ms
+ ✓ tests/services/api.test.js > approveUser > returns the approved user 1ms
+ ✓ tests/services/api.test.js > approveUser > returns null and logs the error when the server rejects it 1ms
+ ✓ tests/services/api.test.js > approveUser > can also read the error when "Message" has a capital M 0ms
+ ✓ tests/services/api.test.js > updateDeskMinorMajor > returns the updated desk 0ms
+ ✓ tests/services/api.test.js > updateDeskMinorMajor > returns null when there is no connection 0ms
+ ✓ tests/services/api.test.js > updateDeskMinorMajor > can send null as minor 0ms
+ ✓ tests/services/api.test.js > assignDesk > returns the assignment 1ms
+ ✓ tests/services/api.test.js > assignDesk > returns null when the desk is already taken 0ms
+ ✓ tests/services/api.test.js > assignDesk > works when the user id is 0 0ms
+ ✓ tests/services/api.test.js > createDepartment > creates a department with default working hours 0ms
+ ✓ tests/services/api.test.js > createDepartment > returns the error message from the server 0ms
+ ✓ tests/services/api.test.js > createDepartment > returns a default error message when the server sends no message 0ms
+ ✓ tests/services/api.test.js > syncDesks > returns how many desks were created 0ms
+ ✓ tests/services/api.test.js > syncDesks > returns an error message when there is no connection 0ms
+ ✓ tests/services/api.test.js > syncDesks > returns 0 when the server sends an empty response 0ms
+ ✓ tests/services/AuthContext.test.jsx > AuthProvider > saves the token after login 40ms
+ ✓ tests/services/AuthContext.test.jsx > AuthProvider > removes the token after logout 4ms
+ ✓ tests/services/AuthContext.test.jsx > AuthProvider > uses the token that was saved before 2ms
+ ✓ tests/screens/AdminLogin.test.jsx > AdminLogin > logs in and goes to the home page when the password is correct 86ms
+ ✓ tests/screens/AdminLogin.test.jsx > AdminLogin > shows an error when the password is wrong 15ms
+ ✓ tests/screens/AdminLogin.test.jsx > AdminLogin > removes the error when the second try is correct 31ms
+
+ Test Files  3 passed (3)
+      Tests  25 passed (25)
+   Start at  17:54:59
+   Duration  1.92s (environment 74%, setup 18%, tests 4%, transform 2%, import 1%)
+
