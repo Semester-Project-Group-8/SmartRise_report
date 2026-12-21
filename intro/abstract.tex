@@ -1,27 +1,3 @@
 \chapter*{Abstract}
 
-[The Abstract of a technical report is a concise summary that provides an overview of the entire report. It typically includes the following key elements:
-\begin{itemize}
-    \item Purpose of the Project
-    \item State the problem the project addresses.
-    \item Mention the motivation or context for undertaking the work.
-    \item Objectives
-    \item Briefly describe the main goals of the project.
-    \item Methods or Approach
-    \item Highlight the methodology or techniques used to solve the problem.
-    \item Mention any tools, technologies, or frameworks employed.
-    \item Key Results or Findings
-    \item Summarize the most important outcomes or achievements of the project.
-    \item Mention whether the goals were met and what was accomplished.
-    \item Conclusion
-    \item Provide a high-level reflection on the impact or significance of the work.
-    \item Optionally, hint at future possibilities or improvements.
-\end{itemize}
-
-The Abstract should be:\\
-	Brief: Typically, 150–250 words.\\
-	Self-contained: Readers should understand the project without reading the rest of the re-port.\\
-	Informative: Focus on what was done, how, and the results.\\
-	Non-technical: Avoid excessive jargon or technical details; it should be understandable by a broader audience.\\
-
-It should be written last, after completing the report, to accurately reflect its content.]
+This report presents a SmartRise system, developed by the Group 8 as part of the 3rd semester project. The project was created to increase efficiency in the offices, by automating desk height adjustment, as well as make administrative and cleaning work more convenient. The system automatically adjusts the user's desk height when they enter or leave their workspace. It also provides useful tools for administrators and cleaners. The finished system consists of several components: Raspberry Pi Pico W devices, which work as Bluetooth Low Energy(BLE) beacons, a backend API developed using C# and .NET 9, a PostgreSQL database, a mobile application and a web application. The mobile application allows the user to change their preferred position (sitting/standing), preset height for those positions and current desk height, as well as report problems. Cleaners can lift all the desks in a department for easier cleaning. The BLE scanner is an essential component that enables the automatic desk adjustment. The web application allows administrators to manage everything within their department, including users, assignment of the desks and roles, and reported problems. During the implementation of the system team members faced several obstacles, such as BLE background scanning restrictions on the IOS platform, possible problems with continuous scanning for the Android and inability to test it on a real table. However, despite those, the main project objectives were achieved and a working solution was developed, making the work in the offices more efficient and convenient.
