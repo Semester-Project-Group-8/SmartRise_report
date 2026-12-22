@@ -1,21 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using Backend.Database;
-using Backend.Models;
-using Backend.Services;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
-using NUnit.Framework;
-
-namespace TestProject1;
-
-[TestFixture]
 public class DepartmentServiceTests
 {
     private AppDbContext _context = null!;
     private DepartmentService _service = null!;
-
     [SetUp]
     public void SetUp()
     {
@@ -26,14 +12,12 @@ public class DepartmentServiceTests
         _context = new AppDbContext(options);
         _service = new DepartmentService(_context, NullLogger<DepartmentService>.Instance);
     }
-
     [TearDown]
     public void TearDown()
     {
         _context.Database.EnsureDeleted();
         _context.Dispose();
     }
-
     [Test]
     public async Task ListAsync_Positive()
     {
@@ -48,7 +32,6 @@ public class DepartmentServiceTests
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[0].AdminId, Is.EqualTo(empId));
     }
-
     [Test]
     public async Task ListAsync_Negative()
     {
@@ -56,7 +39,6 @@ public class DepartmentServiceTests
 
         Assert.That(result, Is.Empty);
     }
-
     [Test]
     public async Task ListAsync_Edge()
     {
@@ -69,7 +51,6 @@ public class DepartmentServiceTests
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[0].AdminId, Is.Null);
     }
-
     [Test]
     public async Task GetAsync_Positive()
     {
@@ -86,7 +67,6 @@ public class DepartmentServiceTests
         Assert.That(result!.Id, Is.EqualTo(deptId));
         Assert.That(result.AdminId, Is.EqualTo(empId));
     }
-
     [Test]
     public async Task GetAsync_Negative()
     {
@@ -94,7 +74,6 @@ public class DepartmentServiceTests
 
         Assert.That(result, Is.Null);
     }
-
     [Test]
     public async Task GetAsync_Edge()
     {
@@ -108,7 +87,6 @@ public class DepartmentServiceTests
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.AdminId, Is.Null);
     }
-
     [Test]
     public async Task CreateAsync_Positive()
     {
@@ -121,7 +99,6 @@ public class DepartmentServiceTests
         Assert.That(inDb, Is.Not.Null);
         Assert.That(inDb!.Major, Is.EqualTo(100));
     }
-
     [Test]
     public async Task CreateAsync_Negative()
     {
@@ -137,7 +114,6 @@ public class DepartmentServiceTests
             await _service.CreateAsync(dept2);
         });
     }
-
     [Test]
     public async Task CreateAsync_Edge()
     {
@@ -148,7 +124,6 @@ public class DepartmentServiceTests
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.Id, Is.Not.EqualTo(Guid.Empty));
     }
-
     [Test]
     public async Task UpdateEndTime_Positive()
     {
@@ -162,7 +137,6 @@ public class DepartmentServiceTests
         Assert.That(result, Is.True);
         Assert.That(dept.EndTime, Is.EqualTo(new TimeOnly(18, 0)));
     }
-
     [Test]
     public async Task UpdateEndTime_Negative()
     {
@@ -170,7 +144,6 @@ public class DepartmentServiceTests
 
         Assert.That(result, Is.False);
     }
-
     [Test]
     public async Task UpdateEndTime_Edge()
     {
@@ -184,7 +157,6 @@ public class DepartmentServiceTests
         Assert.That(result, Is.True);
         Assert.That(dept.EndTime, Is.EqualTo(TimeOnly.MinValue));
     }
-
     [Test]
     public async Task UpdateDepartmentHeightAsync_Positive()
     {
@@ -203,7 +175,6 @@ public class DepartmentServiceTests
         Assert.That(desk1.CompanyHeight, Is.EqualTo(120f));
         Assert.That(desk2.CompanyHeight, Is.EqualTo(120f));
     }
-
     [Test]
     public async Task UpdateDepartmentHeightAsync_Negative()
     {
@@ -211,7 +182,6 @@ public class DepartmentServiceTests
 
         Assert.That(result, Is.False);
     }
-
     [Test]
     public async Task UpdateDepartmentHeightAsync_Edge()
     {

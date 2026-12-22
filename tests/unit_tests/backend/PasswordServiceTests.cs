@@ -1,10 +1,3 @@
-using Backend.Models;
-using Backend.Services;
-using NUnit.Framework;
-
-namespace TestProject1;
-
-[TestFixture]
 public class PasswordServiceTests
 {
     private PasswordService _service = null!;
