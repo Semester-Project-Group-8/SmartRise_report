@@ -11,6 +11,7 @@ In beacon mode, the BLE advertising packet has been reworked in a way, where the
 The error handling of the beacon was also improved. In this version the user is notified on the OLED display if an error occurred and in the case of a Wi-Fi failure, it switches back to broadcast mode using a predetermined default major/minor set. Alongside this, the administrators can change between modes by pressing a button on the Pico, increasing usability.
 %Frontend app
 \section{Mobile Application} 
+The mobile application serves as the primary interface for employees and cleaning staff, providing access to desk controls, height presets, problem reporting, and the option for cleaning staff to raise all desks in their assigned departments.
 \subsection{Libraries} 
 The mobile application was developed using the React Native framework, which was chosen for its compatibility with both  Android and  iOS. Initially, the application was intended to support both platforms. However, during development, the team encountered difficulties with the iOS platform. To avoid rewriting the existing code, the decision was made to continue development exclusively for Android. The code was written in TypeScript.  
 
