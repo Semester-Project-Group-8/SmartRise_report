@@ -34,7 +34,7 @@ The types folder defines the structure of the data used in the application for u
 
 The context folder contains two React Contexts, which makes sharing data between the screens possible. AuthContext stores the logged in user and provides the login and logout functions. During login, it saves the authentication token, loads the user's profile, checks if the account is approved and if the user’s role is not an administrator. If any of these checks fail, the token is deleted and an error message is displayed. When the application is reopened, the saved token and profile are loaded, enabling the user to stay logged in. PresetsContext stores the sitting and standing heights and the preferred position, so that the home and profile screens always show the same values.
 
-The hooks folder contains the custom hook useAutoRefreshPresets, which reloads the presets from the backend every 10 seconds while the home or profile screen is visible. Placing this logic in a hook allows both User and Users Profile screen to reuse it. The structure of the src folder is shown in Figure~\ref{fig:src-structure} in \hyperref[app:src-structure]{Appendix B}.
+The hooks folder contains the custom hook useAutoRefreshPresets, which reloads the presets from the backend every 10 seconds while the home or profile screen is visible. Placing this logic in a hook allows both User and Users Profile screen to reuse it. The structure of the src folder is shown in \autoref{fig:src-structure}.
 
 \subsection{Running the Application}
 
@@ -137,7 +137,6 @@ When a new user registers, UserController validates the request and calls UserSe
 language={[Sharp]C},
 caption={Initialization of a new employee account},
 label={lst:userinitialization},
-float=H
 ]
 Create(Employee employee)
 {       
@@ -204,7 +203,6 @@ If an employee is found, PasswordService is used to verify the submitted passwor
 language={[Sharp]C},
 caption={Verification of user credentials},
 label={lst:loginverification},
-float=H
 ]
 Login(LoginRequest request)
 {
@@ -247,7 +245,6 @@ For operations that require administrator privileges, UserController performs a 
 language={[Sharp]C},
 caption={Administrator authorization},
 label={lst:admincheck},
-float=H
 ]
 private bool IsAdmin() =>
     User.IsInRole("Admin");
