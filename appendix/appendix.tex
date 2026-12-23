@@ -54,9 +54,44 @@
     \label{fig:src-structure}
 \end{figure}
 
-\chapter*{Appendix C: Contributions \mbox{Tables}}
+\chapter*{Appendix C: Unit Testing}
 \phantomsection
-\addcontentsline{toc}{chapter}{Appendix C: Contributions Tables}
+\addcontentsline{toc}{chapter}{Appendix C: Unit Testing}
+\setcounter{lstlisting}{0}
+\renewcommand{\thelstlisting}{C.\arabic{lstlisting}}
+\section*{Appendix C.1: Backend Unit Testing}
+\phantomsection\label{app:backend_unit_testing}
+\addcontentsline{toc}{chapter}{Appendix C.1: Backend Unit Testing}
+
+\lstinputlisting[language={[Sharp]C},caption={Department Service Unit Tests},label={lst:department_tests},breaklines=true]{tests/unit_tests/backend/DepartmentServiceTests.cs}
+
+\lstinputlisting[language={[Sharp]C},caption={Password Service Unit Tests},label={lst:password_tests},breaklines=true]{tests/unit_tests/backend/PasswordServiceTests.cs}
+
+\lstinputlisting[caption={Backend unit test results},label={lst:unit_tests},basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single]{tests/test_results/backend.txt}
+
+\section*{Appendix C.2: Mobile Unit Testing}
+\phantomsection\label{app:mobile_unit_testing}
+\addcontentsline{toc}{chapter}{Appendix C.2: Mobile Unit Testing}
+
+\lstinputlisting[caption={Unit tests for desk height validation},label={lst:mobile_auth_tests},breaklines=true,basicstyle=\ttfamily\scriptsize]{tests/unit_tests/mobile/checkHeightTest.test.ts}
+
+\lstinputlisting[caption={Unit tests for Bluetooth permission granting},label={lst:mobile_auth_tests},breaklines=true,basicstyle=\ttfamily\scriptsize]{tests/unit_tests/mobile/bluetoothPermissions.test.ts}
+
+\lstinputlisting[caption={Mobile unit test results},label={lst:unit_tests},basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single]{tests/test_results/mobile.txt}
+
+\section*{Appendix C.3: Web Unit Testing}
+\phantomsection\label{app:web_unit_testing}
+\addcontentsline{toc}{chapter}{Appendix C.3: Web Unit Testing}
+
+\lstinputlisting[caption={Unit tests for admin login},label={lst:web_admin_login_tests},breaklines=true,basicstyle=\ttfamily\scriptsize]{tests/unit_tests/web/AdminLogin.test.js}
+
+\lstinputlisting[caption={Unit tests for token handleing},label={lst:token_handling_tests},breaklines=true,basicstyle=\ttfamily\scriptsize]{tests/unit_tests/web/tokenHandling.test.js}
+
+\lstinputlisting[caption={Web unit test results},label={lst:unit_tests},basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single]{tests/test_results/web.txt}
+
+\chapter*{Appendix D: Contributions \mbox{Tables}}
+\phantomsection
+\addcontentsline{toc}{chapter}{Appendix D: Contributions Tables}
 \label{app:contributions}
 {\renewcommand{\arraystretch}{1.3}
 \begin{longtable}{|
