@@ -317,3 +317,60 @@ btstack\_config\_common.h & Alex Zalanyi \\ \hline
 CMakeLists.txt & Alex Zalanyi \\ \hline
 \end{longtable}
 }
+
+\chapter*{Appendix E: Work Item Statistics}
+\phantomsection
+\addcontentsline{toc}{chapter}{Appendix E: Work Item Statistics}
+\label{app:work-items}
+
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{E.\arabic{figure}}
+\renewcommand{\theHfigure}{E.\arabic{figure}}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{media/work_item.png}
+    \caption{Work item creation trend}
+    \label{fig:work-item-creation}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{media/work item completion trend.png}
+    \caption{Work item completion trend}
+    \label{fig:work-item-completion}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{media/work item cycle time.png}
+    \caption{Work item cycle time}
+    \label{fig:work-item-cycle-time}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{media/work item lead time.png}
+    \caption{Work item lead time}
+    \label{fig:work-item-lead-time}
+\end{figure}
+
+\chapter*{Appendix F: Running the Applications}
+\phantomsection
+\addcontentsline{toc}{chapter}{Appendix F: Running the Applications}
+\label{app:running}
+
+\section*{Appendix F.1: Running the Mobile Application}
+\phantomsection\label{app:running-mobile}
+\addcontentsline{toc}{chapter}{Appendix F.1: Running the Mobile Application}
+
+At the beginning of development, the application was tested using Expo Go, which allowed the team to run it directly on their phones. To do this, the development server was started through the terminal, which generated a QR code. By scanning this code, team members could launch the application. This approach was used during the first stages of building and designing the application and its user interface.
+
+However, once the project's own module for Bluetooth beacon scanning was added, the application could no longer rely on Expo Go, and the team switched to a development build. This is a version of the application that contains the project's own native code and is installed on the phone as a separate application.
+To install it, USB debugging was enabled on the Android phone, which was then connected to the computer with a cable. The terminal command npx expo run:android, built the application and installed it on the phone. After that, a new build was only needed when the native code or the app configuration changed. Changes to the TypeScript code were still loaded directly from the development server.
+
+\section*{Appendix F.2: Web Application Local Setup}
+\phantomsection\label{app:running-web}
+\addcontentsline{toc}{chapter}{Appendix F.2: Web Application Local Setup}
+
+To run the web application locally, the backend API and PostgreSQL database must be started first via Docker Desktop with \texttt{docker compose up -d}, which exposes the API on \texttt{http://localhost:8080}. Inside the \texttt{SmartRiseWeb} directory, dependencies are installed with \texttt{npm install} and the development server is started using \texttt{npm run dev}. Vite serves the frontend locally at \texttt{http://localhost:5173} and refreshes the page automatically when files are saved.
