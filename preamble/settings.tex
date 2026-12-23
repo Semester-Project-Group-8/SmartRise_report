@@ -57,6 +57,34 @@
 
 \emergencystretch=2em
 
+% Fallback fonts for characters missing from the main/monospace fonts
+% (check marks in test output, CJK and emoji in a test password).
+% XeTeX switches font automatically around these characters, so it also works inside listings.
+\XeTeXinterchartokenstate=1
+\newcommand{\addfallback}[3]{% #1 class name, #2 font, #3 code points
+  \IfFontExistsTF{#2}{%
+    \expandafter\newXeTeXintercharclass\csname #1class\endcsname
+    \expandafter\newfontfamily\csname #1font\endcsname{#2}%
+    \def\do##1{\XeTeXcharclass ##1=\csname #1class\endcsname}#3%
+    \XeTeXinterchartoks 0 \csname #1class\endcsname={\begingroup\csname #1font\endcsname}%
+    \XeTeXinterchartoks 4095 \csname #1class\endcsname={\begingroup\csname #1font\endcsname}%
+    \XeTeXinterchartoks \csname #1class\endcsname 0={\endgroup}%
+    \XeTeXinterchartoks \csname #1class\endcsname 4095={\endgroup}%
+  }{}}
+\addfallback{sym}{Segoe UI Symbol}{\do{"2713}\do{"2714}\do{"2717}\do{"2718}}
+\addfallback{cjk}{Microsoft YaHei}{\do{"6E2C}\do{"8A66}}
+\addfallback{emoji}{Segoe UI Emoji}{\do{"1F511}}
+% listings only handles characters 0-255 itself; register these as letters so they
+% stay in order with the surrounding text instead of being typeset immediately.
+\makeatletter
+\def\lst@unicodeletters{"2713,"2714,"2717,"2718,"6E2C,"8A66,"1F511}
+\lst@AddToHook{SelectCharTable}{%
+  \@for\lst@ul:=\lst@unicodeletters\do{%
+    \catcode\lst@ul=13
+    \begingroup\lccode`\~=\lst@ul\lccode`\/=\lst@ul
+    \lowercase{\endgroup\def~{\lst@ProcessLetter/}}}}
+\makeatother
+
 \lstset{
     basicstyle=\ttfamily\footnotesize,
     columns=fullflexible,

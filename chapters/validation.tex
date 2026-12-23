@@ -3,9 +3,9 @@ This chapter evaluates whether the SmartRise system meets its functional require
 \subsection{Component Testing}
 Every component of the SmartRise system was tested with unit, and manual tests to ensure they function correctly in isolation. The following components were tested:
 \begin{itemize} 
-    \item \textbf{Backend:} For backend services and communication with Wifi2Ble API, unit tests were implemented using Nunit3 framework focusing on the core business logic\textsuperscript{\hyperref[app:backend-unit-tests]{[Appendix C.1]}}. The tests covered user authentication, password hashing, syncing desks with the API, desk height adjustment, desk cluster management, and height preference storage. It was verified that the backend correctly handles HTTP requests with valid and invalid data via Postman.
-    \item \textbf{Mobile Application:}  For the mobile application, unit tests were created using Jest and React Native Testing Library with mocked API responses and secure storage\textsuperscript{\hyperref[app:mobile-unit-tests]{[Appendix C.2]}}. Unit tests covered authentication, user preferences, API communication, Bluetooth permissions, and automatic data refreshing.
-    \item \textbf{Web Application:} The web application was tested using Vitest and React Testing Library also using mocked API responses and secure storage\textsuperscript{\hyperref[app:web-unit-tests]{[Appendix C.3]}}. Test cases focused on administrator authentication, user and desk management, department management and HTTP request and response handling.
+    \item \textbf{Backend:} For backend services and communication with Wifi2Ble API, unit tests were implemented using Nunit3 framework focusing on the core business logic\textsuperscript{\hyperref[app:backend_unit_testing]{[Appendix C.1]}}. The tests covered user authentication, password hashing, syncing desks with the API, desk height adjustment, desk cluster management, and height preference storage. It was verified that the backend correctly handles HTTP requests with valid and invalid data via Postman.
+    \item \textbf{Mobile Application:}  For the mobile application, unit tests were created using Jest and React Native Testing Library with mocked API responses and secure storage\textsuperscript{\hyperref[app:mobile_unit_testing]{[Appendix C.2]}}. Unit tests covered authentication, user preferences, API communication, Bluetooth permissions, and automatic data refreshing.
+    \item \textbf{Web Application:} The web application was tested using Vitest and React Testing Library also using mocked API responses and secure storage\textsuperscript{\hyperref[app:web_unit_testing]{[Appendix C.3]}}. Test cases focused on administrator authentication, user and desk management, department management and HTTP request and response handling.
     \item \textbf{Pico W:} Everything on the Pico W was tested manually. BLE advertising was tested with external BLE reader application on Android and iPhone, configuration of major and minor values were tested using Postman. 
     \end{itemize}
 \subsection{Integration Testing}
@@ -59,7 +59,7 @@ The SmartRise system was tested as a whole to ensure that all components can wor
         \\ \hline
 \end{longtable}}
 \subsection{Test Results}
-Unit Test results \textsuperscript{\hyperref[lst:backend_unit_tests]{[Backend]}\hyperref[lst:mobile_unit_tests]{[Mobile]}\hyperref[lst:web_test_results]{[Web]}} and Integration Test results were recorded during the integration testing phase. Each test case was executed multiple times to ensure consistency and reliability of the results.
+Unit Test results \textsuperscript{\hyperref[lst:backend_test_results]{[Backend]}\hyperref[lst:mobile_test_results]{[Mobile]}\hyperref[lst:web_test_results]{[Web]}} and Integration Test results were recorded during the integration testing phase. Each test case was executed multiple times to ensure consistency and reliability of the results.
 \begin{table}[H]
     \centering
     \caption{Summary of SmartRise integration tests}
