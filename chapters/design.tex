@@ -66,46 +66,46 @@ An essential part of the SmartRise mobile application is Bluetooth Low Energy sc
 %Frontend Webapp
 \section{Web Application}
 
-The web application is the administrative interface for SmartRise, allowing admins to manage desks, user accounts, Raspberry Pi Pico clusters, and reported issues from a browser. Built as a single-page application with React, JavaScript, CSS, and Vite, it communicates with the backend via a REST API and stores only the authentication token locally. Because an admin can manage one or more departments, all views and actions are filtered to their assigned department(s).
+Web application is an administrative interface of SmartRise system. It allows admin to overview their department registered employees and desks, Raspberry Pi Pico Board clusters and issues submitted by working personnel through a web page. It is a single page application with React, JavaScript, CSS and Vite being used for the development process. All communication with the backend is done via Rest API and locally the app stores only authentication token (JWT). As admins can be assigned to multiple departments, displayed data is filtered by accessible departments.
 
 
 \subsection{Architecture and Technology}
 
-The web application follows a client server architecture. The browser renders the interface and handles navigation, while the backend REST API manages all data through HTTP requests.
-
-The main technologies were chosen to fit administrative work:
+Application is client-server based. The browser's part is to handle rendering and navigation, while the backend REST API processes HTTP requests to manage all data.  
+Main technologies were chosen chosen to fit the needs of administrative work:
 
 \begin{itemize}
-    \item React and React Router: Administrators mostly work with lists, forms, and approval queues on desktop screens. Running the tool in a browser removes the need for installation, React lets the interface be split into reusable pieces like cards and edit modals, and React Router switches pages without reloading the browser.
-    \item Vite: Chosen for its simple setup and fast browser updates during development.
-    \item Token-Based Authentication: After login, the backend returns a JSON Web Token (JWT) that is saved in local storage and attached to outgoing API requests, allowing the backend to verify each request without keeping server side sessions.
+    \item React and React Router: Administrative work primarily is dealing with multiple lists, forms and arrays on desktop screens. The tool that is functioning in the browser removes the need for additional installations. React splits the interface to various components such as cards or edit modals, while React Router is navigating through the pages without reloading the browser.
+    \item Vite: Simple setup, fast compiling and quick build tool for easier development processes.
+    \item Token-Based Authentication: After logging in, the backend is returning JSON Web Token that is getting stored in local storage and is added to protected API requests. This allows the server to check every request without holding any sessions on its own.
 \end{itemize}
 
-For modularity, the frontend follows a layered structure separating routing, screen components and CSS stylesheets, a shared authentication context and a service layer for API calls and department access checks.
+To achieve modularity, frontend follows a layered structure, separating navigation, views components, css styles, overall auth context and servers that are calling API and checking department access checks.
 
 \subsection{Main Workflows}
 
-When not logged in, the administrator is shown a login page and submits their email and password to the backend via a POST request. After verifying the validity of the data, the backend returns a JWT, which is saved in local storage and attached to subsequent API requests. The web application reads the admin's identity from it and matches it against the department list fetched from the backend to determine which department(s) they can manage.
+If the administrator has not logged in yet, the login page is displayed. Entered email and password are sent to the backend via a POST request.  After validating data, the server returns JWT, which is saved in local storage and attached to following API requests. Web app is reading admin's identity from the token and filters displayed data depending on their assigned department(s).
+After logging in, admin has three main workflows:
 
-After logging in, administrators handle three main workflows:
 
 \begin{itemize}
-    \item User Registration Approval: Pending accounts from the mobile app can be rejected or approved with a role: employees receive an available desk in the admin's department(s), cleaners receive one or more of those departments, and new admins receive one or more unassigned departments.
-    \item Desk Management: Admins can edit desks in their department(s), changing the department, cluster (minor) number, or assigned employee, while hiding users already assigned to other departments.
-    \item Report Handling: Issues reported through the mobile app appear for that desk's department admin, who can review the details and mark them resolved via a DELETE request.
+    \item Approving new user registrations: New user registrations from mobile app may be declined or approved by assigning different roles: employees getting assigned desks, cleaners assigned to department(s), admins assigned to unmanaged department(s).
+    \item Managing Desks: Admins can edit working spaces of their employees by changing assigned departments, clusters and desks.
+    \item Report Handling: Administrator can oversee issue requests sent by mobile app users and is able to mark issues as resolved.
 \end{itemize}
 
 \subsection{Overview of Pages}
 
-The web application is divided into six main views:
+Web application contains six main views:
 
 \begin{itemize}
-    \item Admin Dashboard: Landing page showing assigned department(s), pending user alerts, desk and report counts, quick links, and a desk-lifting button.
-    \item Pico Setup: Manages desk clusters and assigns desks to Raspberry Pi Pico units.
-    \item Manage Desks: Grid showing each desk's external ID, department, assigned user, with a pop-up window for editing those details.
-    \item Manage Users: Pending registration cards for choosing a role, assigning a desk or department(s), and accepting or rejecting requests.
-    \item Reported Issues: Lists active reports with desk, reporter, timestamp, and issue details, plus a button to resolve them.
-    \item Profile Settings: Shows the admin's name, email, role, and managed department(s).
+    \item Dashboard: Landing page showing assigned department(s), pending user alerts, managed desks, report counts and a desk-lifting button.
+    \item Pico Setup: Managing page for desk clusters and assigning desks to Raspberry Pi Pico units.
+    \item Manage Desks:  Page with grid showing each desk’s external ID, department, assigned user, with a pop-up window for editing those details.
+    \item Manage Users: Page with pending registration cards for choosing a role, assigning a desk or department(s) and accepting or rejecting requests.
+    \item Reported Issues: Page listing active reports with desk, reporter, timestamp, and issue details, a button to resolve them.
+    \item Profile Settings: Displaying page for admin’s name, email, role, and managed department(s).
+
 \end{itemize}
 
 %Backend
