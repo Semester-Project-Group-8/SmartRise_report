@@ -3,47 +3,47 @@ This chapter evaluates whether the SmartRise system meets its functional require
 \subsection{Component Testing}
 Every component of the SmartRise system was tested with unit, and manual tests to ensure they function correctly in isolation. The following components were tested:
 \begin{itemize} 
-    \item \textbf{Backend:} For backend services and communication with Wifi2Ble API, unit tests were implemented using Nunit3 framework focusing on the core business logic. The tests covered user authentication, password hashing, syncing desks with the API, desk height adjustment, desk cluster management, and height preference storage. It was verified that the backend correctly handles HTTP requests with valid and invalid data via Postman.
-    \item \textbf{Mobile Application:}  For the mobile application, unit tests were created using Jest and React Native Testing Library with mocked API responses and secure storage. Unit tests covered authentication, user preferences, API communication, Bluetooth permissions, and automatic data refreshing.
-    \item \textbf{Web Application:} The web application was tested using Vitest and React Testing Library also using mocked API responses and secure storage. Test cases focused on administrator authentication, user and desk management, department management and HTTP request and response handling.
+    \item \textbf{Backend:} For backend services and communication with Wifi2Ble API, unit tests were implemented using Nunit3 framework focusing on the core business logic\textsuperscript{\hyperref[app:backend-unit-tests]{[Appendix C.1]}}. The tests covered user authentication, password hashing, syncing desks with the API, desk height adjustment, desk cluster management, and height preference storage. It was verified that the backend correctly handles HTTP requests with valid and invalid data via Postman.
+    \item \textbf{Mobile Application:}  For the mobile application, unit tests were created using Jest and React Native Testing Library with mocked API responses and secure storage\textsuperscript{\hyperref[app:mobile-unit-tests]{[Appendix C.2]}}. Unit tests covered authentication, user preferences, API communication, Bluetooth permissions, and automatic data refreshing.
+    \item \textbf{Web Application:} The web application was tested using Vitest and React Testing Library also using mocked API responses and secure storage\textsuperscript{\hyperref[app:web-unit-tests]{[Appendix C.3]}}. Test cases focused on administrator authentication, user and desk management, department management and HTTP request and response handling.
     \item \textbf{Pico W:} Everything on the Pico W was tested manually. BLE advertising was tested with external BLE reader application on Android and iPhone, configuration of major and minor values were tested using Postman. 
     \end{itemize}
 \subsection{Integration Testing}
 The SmartRise system was tested as a whole to ensure that all components can work together correctly and as expected. The integration tests focused on the following scenarios:
-\begin{itemize} 
-    \item Creating a new user and logging in to the mobile application.
-        \begin{enumerate}
-            \item The user enters their information in the mobile application and submits the registration form.
-            \item An administrative user approves the new user account in the web application.
-            \item The user logs in to the mobile application using their credentials.
-            \item The user sets a preferred desk height in the mobile application, which is saved to the backend.
-            \item Verify that the user and user's preferred desk height is stored correctly in the database.
-        \end{enumerate}
-    \item Configuring the Pico W beacon.
-        \begin{enumerate}
-            \item The administrator swithches the Pico W to configuration mode and connects through the web application.
-            \item The administrator enters the ip address of the Pico W show on the device and enters the minor and major values.
-            \item The web application sends the configuration to the Pico the values, which are stored in its flash memory.
-            \item Verify that the Pico W advertises the correct major and minor values using an external BLE reader.
-        \end{enumerate}
-    \item Beacon detection and desk adjustment.
-        \begin{enumerate}
-            \item The user logins to the mobile application and grants required permissions then aproaches the Pico W.
-            \item The mobile application sends a command to the backend to adjust the desk height according to the user's preferences.
-            \item The backend communicates with the Wifi2Ble API.
-            \item Verify that the desk moves to the correct height.
-        \end{enumerate}
-    \item Cleaner desk control.
-        \begin{enumerate}
-            \item The cleaner logs in to the mobile application
-            \item The cleaner selects the department to set the desk to maximum height.
-            \item The mobile application sends a command to the backend to adjust the desk height to the cleaning position.
-            \item The backend send the adjustment command to the Wifi2Ble API.
-            \item Verify that all the desks in the selected department move to the max position.
-        \end{enumerate}
-\end{itemize}
+    \begin{itemize} 
+        \item \textbf{Creating a new user and logging in to the mobile application.}
+            \begin{enumerate}
+                \item The user enters their information in the mobile application and submits the registration form.
+                \item An administrative user approves the new user account in the web application.
+                \item The user logs in to the mobile application using their credentials.
+                \item The user sets a preferred desk height in the mobile application, which is saved to the backend.
+                \item Verify that the user and user's preferred desk height is stored correctly in the database.
+            \end{enumerate}
+        \item \textbf{Configuring the Pico W beacon.}
+            \begin{enumerate}
+                \item The administrator swithches the Pico W to configuration mode and connects through the web application.
+                \item The administrator enters the ip address of the Pico W show on the device and enters the minor and major values.
+                \item The web application sends the configuration to the Pico the values, which are stored in its flash memory.
+                \item Verify that the Pico W advertises the correct major and minor values using an external BLE reader.
+            \end{enumerate}
+        \item \textbf{Beacon detection and desk adjustment.}
+            \begin{enumerate}
+                \item The user logins to the mobile application and grants required permissions then aproaches the Pico W.
+                \item The mobile application sends a command to the backend to adjust the desk height according to the user's preferences.
+                \item The backend communicates with the Wifi2Ble API.
+                \item Verify that the desk moves to the correct height.
+            \end{enumerate}
+        \item \textbf{Cleaner desk control.}
+            \begin{enumerate}
+                \item The cleaner logs in to the mobile application
+                \item The cleaner selects the department to set the desk to maximum height.
+                \item The mobile application sends a command to the backend to adjust the desk height to the cleaning position.
+                \item The backend send the adjustment command to the Wifi2Ble API.
+                \item Verify that all the desks in the selected department move to the max position.
+            \end{enumerate}
+    \end{itemize}
 \subsection{Test Results}
-Test results were recorded during the integration testing phase. Each test case was executed multiple times to ensure consistency and reliability of the results.
+Unit Test results \textsuperscript{\hyperref[lst:backend_unit_tests]{[Backend]}\hyperref[lst:mobile_unit_tests]{[Mobile]}\hyperref[lst:web_test_results]{[Web]}} and Integration Test results were recorded during the integration testing phase. Each test case was executed multiple times to ensure consistency and reliability of the results.
 \begin{table}[H]
     \centering
     \caption{Summary of SmartRise integration tests}

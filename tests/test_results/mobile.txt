@@ -1,0 +1,87 @@
+﻿node.exe : PASS tests/services/bluetoothPermissions.test.ts
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/serv...issions.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  requestBluetoothPermissions
+    √ returns true when all permissions are granted (6 ms)
+    √ returns false when one permission is denied (1 ms)
+    √ returns true on iOS without asking for permissions
+
+PASS tests/services/request.test.ts
+  request
+    √ sends the saved token and returns the data (10 ms)
+    √ throws the error message from the server (2 ms)
+    √ throws an error when the server cannot be reached (1 ms)
+    √ returns undefined when the response is empty (1 ms)
+
+PASS tests/hooks/useAutoRefreshPresets.test.ts
+  useAutoRefreshPresets
+    √ refreshes at the start and then every 10 seconds (19 ms)
+    √ stops refreshing when the screen is closed (3 ms)
+    √ does not refresh again before 10 seconds have passed (2 ms)
+
+PASS tests/context/PresetsContext.test.tsx
+  loading saved presets
+    √ loads the saved presets (19 ms)
+    √ uses the default presets when the saved presets are not valid JSON (3 ms)
+    √ uses the default presets when nothing is saved (3 ms)
+  savePresets
+    √ saves the new presets (3 ms)
+    √ throws an error and keeps the old presets when saving fails (12 ms)
+    √ saves zero values (3 ms)
+  refreshPresets
+    √ gets the presets from the server and saves them (3 ms)
+    √ keeps the old presets when the server request fails (3 ms)
+    √ keeps the old presets when the user has no desk (2 ms)
+
+PASS tests/context/AuthContext.test.tsx
+  restoring a saved login
+    √ restores the saved user (22 ms)
+    √ stays logged out when the saved user is not valid JSON (2 ms)
+    √ does not restore an admin and deletes the saved login (2 ms)
+  login
+    √ saves the login and sets the user (3 ms)
+    √ throws an error and saves nothing when the password is wrong (14 ms)
+    √ does not log in a user who is waiting for approval (3 ms)
+  logout
+    √ deletes the saved data and logs the user out (2 ms)
+    √ throws an error when the saved data cannot be deleted (4 ms)
+    √ works when nobody is logged in (2 ms)
+
+PASS tests/services/api.test.ts
+  login
+    √ returns the token and removes spaces around the email (4 ms)
+    √ throws an error when the password is wrong (1 ms)
+    √ throws an error when the account is not approved yet
+  createUser
+    √ sends the new user to the server (1 ms)
+    √ throws an error when the email already exists (1 ms)
+    √ sends special characters in the name
+  reportProblem
+    √ sends the report and returns the created ticket (1 ms)
+    √ throws an error when the report is not accepted
+    √ sends special characters in the description
+  getDeskById
+    √ returns the desk with the height in cm (1 ms)
+    √ throws an error when the desk does not exist
+    √ returns height 0 when the desk height is 0
+  setDeskHeight
+    √ sends the height in mm (1 ms)
+    √ throws an error when the height is 29 (too low)
+    √ throws an error when the height is 151 (too high) (1 ms)
+    √ throws an error when the height is not a number
+    √ accepts the lowest height 30 (1 ms)
+    √ accepts the highest height 150
+  updatePresets
+    √ sends the sit height first in sit mode
+    √ sends the stand height first in stand mode
+    √ throws an error when a height is too high (1 ms)
+
+Test Suites: 6 passed, 6 total
+Tests:       49 passed, 49 total
+Snapshots:   0 total
+Time:        1.737 s, estimated 2 s
+Ran all test suites.
