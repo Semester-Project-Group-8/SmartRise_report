@@ -9,39 +9,55 @@ Every component of the SmartRise system was tested with unit, and manual tests t
     \item \textbf{Pico W:} Everything on the Pico W was tested manually. BLE advertising was tested with external BLE reader application on Android and iPhone, configuration of major and minor values were tested using Postman. 
     \end{itemize}
 \subsection{Integration Testing}
-The SmartRise system was tested as a whole to ensure that all components can work together correctly and as expected. The integration tests focused on the following scenarios:
-    \begin{itemize} 
-        \item \textbf{Creating a new user and logging in to the mobile application.}
-            \begin{enumerate}
-                \item The user enters their information in the mobile application and submits the registration form.
-                \item An administrative user approves the new user account in the web application.
-                \item The user logs in to the mobile application using their credentials.
-                \item The user sets a preferred desk height in the mobile application, which is saved to the backend.
-                \item Verify that the user and user's preferred desk height is stored correctly in the database.
-            \end{enumerate}
-        \item \textbf{Configuring the Pico W beacon.}
-            \begin{enumerate}
-                \item The administrator swithches the Pico W to configuration mode and connects through the web application.
-                \item The administrator enters the ip address of the Pico W show on the device and enters the minor and major values.
-                \item The web application sends the configuration to the Pico the values, which are stored in its flash memory.
-                \item Verify that the Pico W advertises the correct major and minor values using an external BLE reader.
-            \end{enumerate}
-        \item \textbf{Beacon detection and desk adjustment.}
-            \begin{enumerate}
-                \item The user logins to the mobile application and grants required permissions then aproaches the Pico W.
-                \item The mobile application sends a command to the backend to adjust the desk height according to the user's preferences.
-                \item The backend communicates with the Wifi2Ble API.
-                \item Verify that the desk moves to the correct height.
-            \end{enumerate}
-        \item \textbf{Cleaner desk control.}
-            \begin{enumerate}
-                \item The cleaner logs in to the mobile application
-                \item The cleaner selects the department to set the desk to maximum height.
-                \item The mobile application sends a command to the backend to adjust the desk height to the cleaning position.
-                \item The backend send the adjustment command to the Wifi2Ble API.
-                \item Verify that all the desks in the selected department move to the max position.
-            \end{enumerate}
-    \end{itemize}
+The SmartRise system was tested as a whole to ensure that all components can work together correctly and as expected. The integration tests focused on the scenarios listed in \autoref{tab:integration_tests}.
+{\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{|p{0.25\textwidth}|p{0.67\textwidth}|}
+    \caption{Integration test scenarios}
+    \label{tab:integration_tests} \\ \hline
+        \textbf{Scenario} & \textbf{Steps} \\ \hline
+    \endfirsthead
+    \hline
+        \textbf{Scenario} & \textbf{Steps} \\ \hline
+    \endhead
+        {\raggedright\hyphenpenalty=10000
+        \textbf{Creating a new user and logging in to the mobile application}\par}
+        &
+        {\raggedright
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{1.}The user enters their information in the mobile application and submits the registration form.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{2.}An administrative user approves the new user account in the web application.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{3.}The user logs in to the mobile application using their credentials.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{4.}The user sets a preferred desk height in the mobile application, which is saved to the backend.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{5.}Verify that the user and the user's preferred desk height are stored correctly in the database.\par}
+        \\ \hline
+        {\raggedright\hyphenpenalty=10000
+        \textbf{Configuring the Pico W beacon}\par}
+        &
+        {\raggedright
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{1.}The administrator switches the Pico W to configuration mode and connects through the web application.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{2.}The administrator enters the IP address of the Pico W shown on the device and enters the major and minor values.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{3.}The web application sends the configuration values to the Pico W, which stores them in its flash memory.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{4.}Verify that the Pico W advertises the correct major and minor values using an external BLE reader.\par}
+        \\ \hline
+        {\raggedright\hyphenpenalty=10000
+        \textbf{Beacon detection and desk adjustment}\par}
+        &
+        {\raggedright
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{1.}The user logs in to the mobile application, grants the required permissions and approaches the Pico W.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{2.}The mobile application sends a command to the backend to adjust the desk height according to the user's preferences.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{3.}The backend communicates with the Wifi2Ble API.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{4.}Verify that the desk moves to the correct height.\par}
+        \\ \hline
+        {\raggedright\hyphenpenalty=10000
+        \textbf{Cleaner desk control}\par}
+        &
+        {\raggedright
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{1.}The cleaner logs in to the mobile application.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{2.}The cleaner selects the department to set the desks to maximum height.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{3.}The mobile application sends a command to the backend to adjust the desk height to the cleaning position.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{4.}The backend sends the adjustment command to the Wifi2Ble API.\par
+        \hangindent=1.2em\hangafter=1 \makebox[1.2em][l]{5.}Verify that all the desks in the selected department move to the maximum position.\par}
+        \\ \hline
+\end{longtable}}
 \subsection{Test Results}
 Unit Test results \textsuperscript{\hyperref[lst:backend_unit_tests]{[Backend]}\hyperref[lst:mobile_unit_tests]{[Mobile]}\hyperref[lst:web_test_results]{[Web]}} and Integration Test results were recorded during the integration testing phase. Each test case was executed multiple times to ensure consistency and reliability of the results.
 \begin{table}[H]

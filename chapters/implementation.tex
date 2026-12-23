@@ -35,14 +35,7 @@ The types folder defines the structure of the data used in the application for u
 
 The context folder contains two React Contexts, which makes sharing data between the screens possible. AuthContext stores the logged in user and provides the login and logout functions. During login, it saves the authentication token, loads the user's profile, checks if the account is approved and if the user’s role is not an administrator. If any of these checks fail, the token is deleted and an error message is displayed. When the application is reopened, the saved token and profile are loaded, enabling the user to stay logged in. PresetsContext stores the sitting and standing heights and the preferred position, so that the home and profile screens always show the same values.
 
-The hooks folder contains the custom hook useAutoRefreshPresets, which reloads the presets from the backend every 10 seconds while the home or profile screen is visible. Placing this logic in a hook allows both User and Users Profile screen to reuse it. The structure of the src folder is shown in \autoref{fig:src-structure}.
-
-\subsection{Running the Application}
-
-At the beginning of development, the application was tested using Expo Go, which allowed the team to run it directly on their phones. To do this, the development server was started through the terminal, which generated a QR code. By scanning this code, team members could launch the application. This approach was used during the first stages of building and designing the application and its user interface.
-
-However, once the project's own module for Bluetooth beacon scanning was added, the application could no longer rely on Expo Go, and the team switched to a development build. This is a version of the application that contains the project's own native code and is installed on the phone as a separate application.
-To install it, USB debugging was enabled on the Android phone, which was then connected to the computer with a cable. The terminal command npx expo run:android, built the application and installed it on the phone. After that, a new build was only needed when the native code or the app configuration changed. Changes to the TypeScript code were still loaded directly from the development server.
+The hooks folder contains the custom hook useAutoRefreshPresets, which reloads the presets from the backend every 10 seconds while the home or profile screen is visible. Placing this logic in a hook allows both User and Users Profile screen to reuse it. The structure of the src folder is shown in \autoref{fig:src-structure}. The process of running the application during development is described in \hyperref[app:running-mobile]{Appendix F.1}.
 
 \subsection{BLE scanner}
 The native BLE scanner Module is initialised~\ref{fig:scanner_sequence} once the application is started and the user is logged in. The Android foreground service is started using the \texttt{startForegroundService()} method. The service then displays a persistent notification, informing the user that the scanning is active. All the Android-specific code was written in Kotlin, as it provides access to Android’s native APIs while remaining concise and readable. 
@@ -91,12 +84,7 @@ Because department permissions are not stored in the JWT, \texttt{services/admin
     \item \texttt{getAdminDepartments} filters departments by matching \texttt{adminId} or \texttt{admin.email} and sorts them by \texttt{major}.
 \end{enumerate}
 
-When a screen opens, it loads its required endpoints in parallel with \texttt{Promise.all} and stores the IDs from \texttt{getAdminDepartments} in a \texttt{Set}. This filters dashboard counts, desks, reports, Pico options, and assignment dropdowns to the admin's assigned department(s).
-
-\subsection{Local Setup}
-
-To run the web application locally, the backend API and PostgreSQL database must be started first via Docker Desktop with \texttt{docker compose up -d}, which exposes the API on \texttt{http://localhost:8080}. Inside the \texttt{SmartRiseWeb} directory, dependencies are installed with \texttt{npm install} and the development server is started using \texttt{npm run dev}. Vite serves the frontend locally at \texttt{http://localhost:5173} and refreshes the page automatically when files are saved.
-
+When a screen opens, it loads its required endpoints in parallel with \texttt{Promise.all} and stores the IDs from \texttt{getAdminDepartments} in a \texttt{Set}. This filters dashboard counts, desks, reports, Pico options, and assignment dropdowns to the admin's assigned department(s). The local setup of the web application is described in \hyperref[app:running-web]{Appendix F.2}.
 
 %Backend
 \section{Backend API}
