@@ -11,6 +11,7 @@ In beacon mode, the BLE advertising packet has been reworked in a way, where the
 The error handling of the beacon was also improved. In this version the user is notified on the OLED display if an error occurred and in the case of a Wi-Fi failure, it switches back to broadcast mode using a predetermined default major/minor set. Alongside this, the administrators can change between modes by pressing a button on the Pico, increasing usability.
 %Frontend app
 \section{Mobile Application} 
+The mobile application serves as the primary interface for employees and cleaning staff, providing access to desk controls, height presets, problem reporting, and the option for cleaning staff to raise all desks in their assigned departments.
 \subsection{Libraries} 
 The mobile application was developed using the React Native framework, which was chosen for its compatibility with both  Android and  iOS. Initially, the application was intended to support both platforms. However, during development, the team encountered difficulties with the iOS platform. To avoid rewriting the existing code, the decision was made to continue development exclusively for Android. The code was written in TypeScript.  
 
@@ -34,7 +35,7 @@ The types folder defines the structure of the data used in the application for u
 
 The context folder contains two React Contexts, which makes sharing data between the screens possible. AuthContext stores the logged in user and provides the login and logout functions. During login, it saves the authentication token, loads the user's profile, checks if the account is approved and if the user’s role is not an administrator. If any of these checks fail, the token is deleted and an error message is displayed. When the application is reopened, the saved token and profile are loaded, enabling the user to stay logged in. PresetsContext stores the sitting and standing heights and the preferred position, so that the home and profile screens always show the same values.
 
-The hooks folder contains the custom hook useAutoRefreshPresets, which reloads the presets from the backend every 10 seconds while the home or profile screen is visible. Placing this logic in a hook allows both User and Users Profile screen to reuse it. The structure of the src folder is shown in Figure~\ref{fig:src-structure} in \hyperref[app:src-structure]{Appendix B}.
+The hooks folder contains the custom hook useAutoRefreshPresets, which reloads the presets from the backend every 10 seconds while the home or profile screen is visible. Placing this logic in a hook allows both User and Users Profile screen to reuse it. The structure of the src folder is shown in \autoref{fig:src-structure}.
 
 \subsection{Running the Application}
 
@@ -45,8 +46,11 @@ To install it, USB debugging was enabled on the Android phone, which was then co
 
 \subsection{BLE scanner}
 The native BLE scanner Module is initialised~\ref{fig:scanner_sequence} once the application is started and the user is logged in. The Android foreground service is started using the \texttt{startForegroundService()} method. The service then displays a persistent notification, informing the user that the scanning is active. All the Android-specific code was written in Kotlin, as it provides access to Android’s native APIs while remaining concise and readable. 
+
 In order for the application to be able to scan for the Bluetooth Low Energy(BLE), the user has to grant several permissions. The required permissions depend on the android versions. For Android 11 and earlier, these include \texttt{BLUETOOTH}, \texttt{BLUETOOTH\_ADMIN} and location permission (\texttt{ACCESS\_FINE\_LOCATION}) for BLE scanning. For Android 12 and later, \texttt{BLUETOOTH\_SCAN} and \texttt{BLUETOOTH\_CONNECT} are required.  Additionally, for Android 10 and 11 there are background location requirements if BLE scanning needs to continue in the background. On Android 13 or later, the \texttt{POST\_NOTIFICATIONS} permission is required to display notifications, including the persistent foreground service notification. 
+
 When a corresponding advertisement is detected for the first time, the \texttt{TrackedBeacon} object is created, containing the device name, Bluetooth address, RSSI and timing data. It is then added to the \texttt{TrackedBeacons} map, which contains all the currently tracked beacons. If the same address has already been detected and is present in the \texttt{TrackedBeacons} map, the object is simply updated with the latest last-seen time and RSSI. If the arrival is new, the service emits a \texttt{beaconEntered} event through the event bus. The native module receives it and forwards it to the JavaScript application, where the listener sends a request to the backend endpoint with state set to \texttt{entered}. However, the service checks for missing beacons every 5 seconds and if the address from the \texttt{TrackedBeacons} map is not being detected for at least 5 seconds, it is treated as missing and is transferred to the \texttt{pendingFinalExits} map.  If the beacon returns within an hour, it is then moved back to the \texttt{TrackedBeacons} with the updated last-seen time and RSSI and the \texttt{beaconEntered} event is not sent. In case the beacon does not return within an hour, the service emits the \texttt{beaconExited} event. It follows the same communication flow as the \texttt{beaconEntered} event, requesting the corresponding backend endpoint with state set to \texttt{exited}. 
+
 During the period when the beacon is actively tracked, a heartbeat is sent to the backend whenever a matching scan result is received and at least 30 seconds have elapsed since the previous heartbeat. The heartbeats follow the same communication flow: the event \texttt{beaconHeartbeat} is emitted by the service, forwarded to the application by the native module, handled by the application’s listener and then the request is sent to the backend heartbeat endpoint every 30 seconds with an empty JSON body. 
 \begin{figure}[H] 
     \centering 
@@ -135,7 +139,6 @@ When a new user registers, UserController validates the request and calls UserSe
 language={[Sharp]C},
 caption={Initialization of a new employee account},
 label={lst:userinitialization},
-float=H
 ]
 Create(Employee employee)
 {       
@@ -202,7 +205,6 @@ If an employee is found, PasswordService is used to verify the submitted passwor
 language={[Sharp]C},
 caption={Verification of user credentials},
 label={lst:loginverification},
-float=H
 ]
 Login(LoginRequest request)
 {
@@ -245,7 +247,6 @@ For operations that require administrator privileges, UserController performs a 
 language={[Sharp]C},
 caption={Administrator authorization},
 label={lst:admincheck},
-float=H
 ]
 private bool IsAdmin() =>
     User.IsInRole("Admin");
