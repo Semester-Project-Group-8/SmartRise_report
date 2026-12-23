@@ -66,7 +66,7 @@ Additionally, a heartbeat system was designed to ensure that connection between 
 \begin{figure}[H] 
     \centering 
     \includegraphics[width=\textwidth]{media/scanner_design_diagram.png} 
-    \caption{Configuration process of the SmartRise Pico W firmware} 
+    \caption{BLE Scanner Architecture and Missing-Beacon Handling Workflow} 
     \label{fig:scanner_design} 
 \end{figure} 
 %Frontend Webapp
@@ -129,6 +129,13 @@ The backend is designed~\ref{fig:backend_architecture} to communicate with two s
 The BLE beacon broadcasts only two numerical identifiers called \texttt{Major} and \texttt{Minor}. The first one is used to represent the department ID and the latter is used to distinguish between clusters of desks in the department. The moment the mobile application receives or loses the BLE signal, it sends an HTTP request with ``entered'' or ``exited''. During the user’s stay in the signal range the mobile application periodically sends out heartbeat signals. To minimise errors, the system is designed to have a one-hour safety window that starts counting down when the heartbeat signal stops, hinting at possible technical issues. If the signal is not recovered during the one-hour window, an automatic process starts and resets the desk back to company height.
 
 For security purposes, the backend is designed with stateless authentication with the use of signed JWT tokens that are valid for 60 days after first logging in. Data is designed to be stored in a PostgreSQL relational database, which is accessed from the backend through Entity Framework Core. This design simplifies data manipulation and prevents SQL injection attacks. The entire backend, as well as the database, is designed to run in Docker containers orchestrated with Docker Compose.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{media/uml_for_report.pdf}
+    \caption{UML class diagram of the SmartRise system}
+    \label{fig:uml_class_diagram}
+\end{figure}
 
 %Database
 \section{Database} The database is responsible for storing all data in SmartRise, including information related to users, desks or tickets. It uses PostgreSQL version 16 as the database management system.\par
