@@ -1,16 +1,21 @@
 \chapter{Conclusion}
-The goal of the SmartRise project was to build an automated system for height-adjustable office desks. The team delivered a working solution connecting Raspberry Pi Pico W beacons, a Dockerized backend API with PostgreSQL, an Android app for employees and cleaners, and a web app for administrators. Overall, the main objectives were achieved: employees can save height presets, use BLE detection for automatic desk adjustments, and report problems, cleaners can lift all desks in their departments and administrators can manage users, desks, Pico clusters, and reports for their assigned departments.
-
-Working across hardware, backend, mobile, and web showed how important clear communication is. Agreeing on API endpoints, roles, and department rules early saved a lot of integration issues later on. Using BLE also taught team members to plan for unstable signals, leading to background scanning, periodic heartbeats, and a one-hour delay before resetting a desk.
+The goal of the SmartRise project was to build an automated system for height-adjustable desk use in offices. The team delivered a working solution connecting Raspberry Pi Pico W beacons, a Dockerized backend API with PostgreSQL, an Android app for employees and cleaners, and a web app for administrators. 
+The primary objectives were achieved: 
+\begin{itemize}
+    \item  Employees can save their preferred desk height settings, use BLE technology for automatic desk adjustment, and report technical issues.
+    \item  Cleaning staff can raise all desks within their departments.
+    \item  Administrators can manage users, desks, Pico clusters, and reported issues for their assigned departments.
+\end{itemize}
+Project connecting hardware, backend, mobile, and web made team understand importance of clear communication. Early agreement on API endpoints, roles, and rules for different departments helped avoid many integration issues. Working with BLE technology also taught the team to account for signal instability. The solutions included background scanning, the transmission of periodic "heartbeats" and a one-hour delay before resetting desk configurations.
 
 \section{Future Work}
 
-The team identified several areas where the system could be improved in future versions:
+The team identified several potential improvements in future versions of the system:
 
 \begin{itemize}
-    \item \textbf{Mobile:} Expand support to iOS alongside Android and notify users before their session expires.
-    \item \textbf{BLE and Desk Automation:} Add automatic desk assignment for shared offices, and automatically lift and lower desks when cleaning staff enter or leave a room.
-    \item \textbf{Backend and Administration:} Enforce department permissions directly on the server and archive resolved issue reports instead of deleting them to improve security and issue tracking.
+    \item \textbf{Mobile:} Expand support to include iOS alongside Android, and implement a notification system to alert users when their session is nearing its end.
+    \item \textbf{BLE and Desk Automation:} Add functionality to automatically assign desks to users in shared office environments, and configure desks to automatically raise or lower when cleaning staff enter or leave the room.
+    \item \textbf{Backend and Administration:}  Implement access control checks at the server level and archive records of resolved issues, rather than deleting them, with what enhancing security and improving issue traceability. 
 \end{itemize}
 
 Overall, SmartRise shows that combining low power BLE hardware with mobile and web software can make ergonomic workspaces more convenient for employees, cleaners, and administrators all together. With its core features in place, the system provides a solid foundation for future expansion into larger and more dynamic office environments.
